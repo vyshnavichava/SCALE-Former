@@ -1,0 +1,41 @@
+% Required packages in preamble:
+% \usepackage{algorithm}
+% \usepackage{algorithmic}
+
+\begin{algorithm}[t]
+\caption{SCALE-Former Training and Dual-Benchmark Evaluation}
+\label{alg:training_evaluation}
+\begin{algorithmic}[1]
+\REQUIRE Grouped folds $\{\mathcal{F}_k\}_{k=1}^5$, external cohort $\mathcal{D}_{\text{UDIAT}}$ ($N=163$), epochs $E=100$, batch size $B=8$, threshold $\tau=0.5$.
+\ENSURE Out-of-fold BUSI metrics, zero-shot external UDIAT metrics.
+\FOR{each fold $k \in \{1, \dots, 5\}$}
+    \STATE Initialize network $\mathcal{M}_k$ with ImageNet-pretrained PVTv2-B1
+    \STATE Optimizer: $\text{AdamW}(\text{lr}_{\text{enc}}=10^{-4}, \text{lr}_{\text{dec}}=10^{-3}, \text{wd}=10^{-4})$
+    \STATE Scheduler: $\text{CosineAnnealingLR}(\text{T}_{\text{max}}=E, \eta_{\text{min}}=10^{-6})$
+    \STATE $\text{BestDice} \leftarrow 0.0$
+    \FOR{$\text{epoch} = 1$ \TO $E$}
+        \FOR{each mini-batch $\{(X_b, Y_b)\}_{b=1}^B \subset \mathcal{F}_k^{\text{train}}$}
+            \STATE Compute size target: $s_b^* \leftarrow \ln\left( \max\left( \frac{\sum Y_b}{HW}, 10^{-4} \right) \right)$
+            \STATE Forward pass: $\hat{Y}_b, \{\hat{Y}_{\text{ds}, b}^{(l)}\}, \hat{s}_b \leftarrow \mathcal{M}_k(X_b)$
+            \STATE $\mathcal{L}_{\text{seg}} \leftarrow \mathcal{L}_{\text{Dice}}(\hat{Y}_b, Y_b) + 0.5 \cdot \mathcal{L}_{\text{BCE}}(\hat{Y}_b, Y_b)$
+            \STATE $\mathcal{L}_{\text{DS}} \leftarrow \sum_{l=0}^2 \alpha_l \mathcal{L}_{\text{seg}}(\text{Bilinear}(\hat{Y}_{\text{ds}, b}^{(l)}), Y_b)$
+            \STATE $\mathcal{L}_{\text{size}} \leftarrow \frac{1}{B} \sum_{b=1}^B |\hat{s}_b - s_b^*|$
+            \STATE $\mathcal{L}_{\text{total}} \leftarrow \mathcal{L}_{\text{seg}} + \mathcal{L}_{\text{DS}} + 0.1 \cdot \mathcal{L}_{\text{size}}$
+            \STATE Update weights via backpropagation and step scheduler
+        \ENDFOR
+        \STATE $\text{ValDice} \leftarrow \text{Evaluate}(\mathcal{M}_k, \mathcal{F}_k^{\text{val}}, \tau)$
+        \IF{$\text{ValDice} > \text{BestDice}$}
+            \STATE $\text{BestDice} \leftarrow \text{ValDice}, \quad \mathcal{M}_k^* \leftarrow \text{SaveCheckpoint}(\mathcal{M}_k)$
+        \ENDIF
+    \ENDFOR
+    \STATE \COMMENT{Internal Held-Out Evaluation ($N=647$ total scans)}
+    \STATE $\mathcal{P}_k^{\text{BUSI}} \leftarrow \text{Inference}(\mathcal{M}_k^*, \mathcal{F}_k^{\text{test}}, \tau)$
+    \STATE \COMMENT{External Zero-Shot Generalization ($163 \times 5 = 815$ evaluations)}
+    \STATE $\mathcal{P}_k^{\text{UDIAT}} \leftarrow \text{Inference}(\mathcal{M}_k^*, \mathcal{D}_{\text{UDIAT}}, \tau)$
+\ENDFOR
+\STATE Compute BUSI fold-mean and macro-pooled Dice, IoU, Precision, Recall
+\STATE Compute size-stratified terciles (Small, Medium, Large)
+\STATE Compute UDIAT zero-shot fold-mean Dice, IoU, and empty mask count ($=0$)
+\RETURN Comprehensive internal and external evaluation reports
+\end{algorithmic}
+\end{algorithm}

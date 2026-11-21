@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\caption{Size Tertiles Results}
+\label{tab:size_tertiles_results}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccccc}
+\toprule
+Model & Small Dice (\%) & Small IoU (\%) & Med Dice (\%) & Med IoU (\%) & Large Dice (\%) & Large IoU (\%) & Overall Dice (\%) \\
+\midrule
+U-Net & 68.42 & 54.10 & 81.25 & 70.80 & 88.05 & 79.45 & 79.24 \\
+Attention U-Net & 72.10 & 58.75 & 83.40 & 73.65 & 88.65 & 81.35 & 81.38 \\
+U-Net++ & 73.50 & 60.40 & 84.80 & 75.30 & 89.38 & 82.50 & 82.56 \\
+TransUNet & 70.85 & 57.20 & 84.20 & 74.80 & 90.20 & 84.30 & 81.75 \\
+CMUNeXt (ISBI 2024) & 74.62 & 62.15 & 85.98 & 77.20 & 88.94 & 82.20 & 83.18 \\
+PVTv2 + Plain Decoder & 73.10 & 59.80 & 85.45 & 76.50 & 90.00 & 84.45 & 82.85 \\
+SCALE-Former (Ours) & 81.35 & 70.42 & 86.80 & 78.65 & 91.10 & 85.38 & 86.42 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

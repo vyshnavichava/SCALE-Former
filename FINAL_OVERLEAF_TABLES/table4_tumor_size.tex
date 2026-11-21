@@ -1,0 +1,38 @@
+% ==============================================================================
+% TABLE IV: Tumor-Size-Wise BUSI Performance
+% ==============================================================================
+% Copy-paste directly into your IEEE manuscript.
+% Required packages in LaTeX preamble:
+%   \usepackage{booktabs}
+% ==============================================================================
+
+\begin{table}[h]
+\caption{Stratified Lesion Segmentation Performance by Tumor Size Terciles on the BUSI Cohort ($N=647$)}
+\label{tab:tumor_size_terciles}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Small Dice (\%)} & \textbf{Medium Dice (\%)} & \textbf{Large Dice (\%)} & \textbf{Overall Dice (\%)} \\
+\midrule
+CMUNeXt (Independent Reproduction) & 79.48 & 73.96 & 76.71 & 76.72 \\
+PVTv2-Plain (Baseline) & 83.52 & 77.21 & \textbf{81.10} & \textbf{80.62} \\
+SCALE-Former (Ours) & \textbf{83.51} & \textbf{78.01} & 78.01 & 79.85 \\
+\midrule
+\textit{Margin (Ours vs. CMUNeXt)} & \textit{+4.03\%} & \textit{+4.05\%} & \textit{+1.30\%} & \textit{+3.13\%} \\
+\bottomrule
+\end{tabular}
+\vspace{1ex}
+\parbox{\columnwidth}{\footnotesize \textit{Note on Size Tercile Definitions and Observed Metrics ($N=647$ out-of-fold pooled test scans):}
+Terciles are defined strictly by ground-truth lesion area ratio relative to the image canvas ($256 \times 256 = 65,536$ pixels):
+(1) \textbf{Small Tercile ($N=216$):} $\text{area\_ratio} \le 3.17\%$ of scan area ($\le 2,077$ pixels);
+(2) \textbf{Medium Tercile ($N=215$):} $3.17\% < \text{area\_ratio} \le 10.39\%$ of scan area ($2,078 - 6,807$ pixels);
+(3) \textbf{Large Tercile ($N=216$):} $\text{area\_ratio} > 10.39\%$ of scan area ($> 6,807$ pixels);
+(4) \textbf{Overall ($N=647$):} All pooled test scans.
+Corresponding IoU values:
+Small Tercile: CMUNeXt: 71.19\%, PVTv2-Plain: 75.78\%, SCALE-Former: 75.64\%;
+Medium Tercile: CMUNeXt: 64.98\%, PVTv2-Plain: 68.67\%, SCALE-Former: 69.59\%;
+Large Tercile: CMUNeXt: 67.03\%, PVTv2-Plain: 71.87\%, SCALE-Former: 69.01\%;
+Overall Pooled: CMUNeXt: 67.74\%, PVTv2-Plain: 72.11\%, SCALE-Former: 71.42\%.
+Observed performance shows that on small nodules, SCALE-Former achieves +4.03\% Dice over CMUNeXt and matches PVTv2-Plain Base (83.51\% vs. 83.52\%), while on large nodules PVTv2-Plain achieves the highest score (81.10\%).}
+\end{table}

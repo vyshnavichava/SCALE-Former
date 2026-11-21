@@ -1,0 +1,32 @@
+% ==============================================================================
+% TABLE I: Previous BUSI Segmentation Literature
+% ==============================================================================
+% Copy-paste directly into your IEEE manuscript.
+% Required packages in LaTeX preamble:
+%   \usepackage{booktabs}
+% ==============================================================================
+
+\begin{table*}[t]
+\caption{Comparison with Published Literature on Breast Ultrasound Lesion Segmentation (BUSI)}
+\label{tab:literature_comparison}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Dice/F1 (\%)} & \textbf{IoU (\%)} & \textbf{Dataset} & \textbf{Evaluation Protocol} \\
+\midrule
+\multicolumn{5}{l}{\textit{\textbf{Published Literature:}}} \\
+AAU-net (Chen et al., 2023) & 77.51 & 68.82 & BUSI ($N=780$) & 5-Fold Cross-Validation \\
+UNeXt (Valanarasu \& Patel, 2022) & 79.37 & 66.95 & BUSI ($N=647$) & 80/20 Random Split \\
+CMUNeXt (Tang et al., 2024) & 79.86 & 71.56 & BUSI ($N=780$) & 70/30 Random Split \\
+Aumente-Maestro et al. (2025) & 77.20--79.40 & NR & BUSI ($N=647$) & Duplicate-Audited Grouped Split \\
+\midrule
+\multicolumn{5}{l}{\textit{\textbf{Controlled Independent Evaluations (This Work):}}} \\
+CMUNeXt (Independent Reproduction) & 76.70 $\pm$ 1.92 & 67.72 $\pm$ 2.08 & BUSI ($N=647$) & Duplicate-Safe Grouped 5-Fold CV \\
+PVTv2-Plain (Baseline) & \textbf{80.60 $\pm$ 0.71} & \textbf{72.10 $\pm$ 0.47} & BUSI ($N=647$) & Duplicate-Safe Grouped 5-Fold CV \\
+SCALE-Former (Ours) & 79.84 $\pm$ 1.04 & 71.41 $\pm$ 0.89 & BUSI ($N=647$) & Duplicate-Safe Grouped 5-Fold CV \\
+\bottomrule
+\end{tabular}
+\vspace{1ex}
+\parbox{\textwidth}{\footnotesize \textit{Note:} NR indicates Not Reported in the cited publication. Published entries correspond to verified published articles with identifiable DOIs: AAU-net (\textit{IEEE Trans. Med. Imaging}, DOI: 10.1109/TMI.2022.3211516), UNeXt (\textit{MICCAI 2022}, DOI: 10.1007/978-3-031-16443-9\_3), CMUNeXt (\textit{IEEE ISBI 2024}, DOI: 10.1109/ISBI56570.2024.10635609), and Aumente-Maestro et al. (\textit{Comput. Methods Programs Biomed.}, DOI: 10.1016/j.cmpb.2024.108540). Unverified preprints and entries from unrelated datasets (e.g., skin lesions) have been excluded. All models in `This Work' were evaluated on identical certified duplicate-safe grouped 5-fold cross-validation partitions ($N=647$ lesion-containing scans).}
+\end{table*}

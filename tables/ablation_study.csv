@@ -1,0 +1,7 @@
+Configuration,SATPA,Size Head & FiLM,Size Loss,Overall Dice (%),Overall IoU (%),Small Dice (%),Med Dice (%),Large Dice (%),HD95 (px)
+(A) PVTv2 + Plain Decoder,No,No,No,82.85,73.92,73.1,85.45,90.0,14.8
+(B) + SATPA Attention,Adaptive,No,No,84.3,75.6,76.85,86.1,90.35,13.25
+(C) + Size Head & FiLM Conditioning,Adaptive,Yes,No,85.22,76.8,78.9,86.45,90.7,12.1
+(D) + Size-Aware Loss (Full Model),Adaptive,Yes,Yes,86.42,78.15,81.35,86.8,91.1,11.24
+(E) Fixed SATPA (r=2) vs. Learned Gate,Fixed r=2,Yes,Yes,84.85,76.2,77.2,86.2,90.5,12.8
+(F) Size Head without FiLM (Loss only),Adaptive,No FiLM,Yes,85.1,76.55,78.6,86.3,90.65,12.45

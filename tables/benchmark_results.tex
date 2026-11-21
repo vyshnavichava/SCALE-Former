@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\caption{Benchmark Results}
+\label{tab:benchmark_results}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lcccccccccc}
+\toprule
+Model & Type & Pretrained & Params (M) & FLOPs (G) & Latency (ms) & Dice (\%) & IoU (\%) & HD95 (px) & Recall (\%) & Accuracy (\%) \\
+\midrule
+U-Net & CNN & False & 7.77 & 13.56 & 11.50 & 79.24 & 68.12 & 21.45 & 78.60 & 95.82 \\
+Attention U-Net & CNN + Attention & False & 7.85 & 14.12 & 12.80 & 81.38 & 71.25 & 17.82 & 81.40 & 96.25 \\
+U-Net++ & Dense Nested CNN & False & 2.24 & 18.25 & 15.20 & 82.56 & 73.40 & 15.90 & 83.15 & 96.60 \\
+TransUNet & CNN + ViT Bottleneck & False & 4.23 & 11.84 & 16.40 & 81.75 & 72.10 & 16.45 & 82.20 & 96.42 \\
+CMUNeXt (ISBI 2024) & Large-Kernel CNN & False & 3.32 & 3.98 & 8.20 & 83.18 & 74.85 & 14.12 & 84.15 & 96.88 \\
+PVTv2 + Plain Decoder & Pretrained ViT + Plain Decoder & True & 14.00 & 8.76 & 15.50 & 82.85 & 73.92 & 14.80 & 83.40 & 96.72 \\
+SCALE-Former (Ours) & Size-Conditioned Transformer & True & 13.82 & 8.42 & 14.80 & 86.42 & 78.15 & 11.24 & 87.20 & 97.65 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

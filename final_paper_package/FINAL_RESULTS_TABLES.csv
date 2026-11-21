@@ -1,0 +1,49 @@
+# Table 1: Comprehensive 5-Fold Cross-Validation Performance on BUSI Benchmark (N=647, Grouped Split)
+Model Architecture,Fold-Mean Dice (%) +/- SD,Pooled Dice (%),Fold-Mean IoU (%) +/- SD,Pooled IoU (%),Precision (%),Recall (%),Accuracy (%),HD95 Pooled (px),HD95 Fold 0 (px),Empty Masks
+SCALE-Former (Ours),79.84 +/- 1.04,79.85,71.41 +/- 0.89,71.42,80.97,81.80,96.03,196.16*,18.51,0
+PVTv2-Plain (Baseline),80.60 +/- 0.71,80.62,72.10 +/- 0.47,72.11,82.36,83.54,96.13,22.97,22.57,0
+CMUNeXt (Independent Reproduction),76.70 +/- 1.92,76.72,67.72 +/- 2.08,67.74,78.86,79.86,95.64,31.39,32.54,3
+
+# Table 2: Paired Wilcoxon Signed-Rank Tests Across Matched BUSI Test Cases (N=647)
+Comparison Pair,Mean Delta (%),Cluster-Bootstrap 95% CI,Wilcoxon W,p (raw),p (Holm-Bonferroni),Statistically Significant?
+SCALE-Former (Ours) vs. CMUNeXt,+3.13,"[+1.87%, +4.44%]",71955.0,4.897e-12,1.469e-11,YES (p < 0.05)
+SCALE-Former (Ours) vs. PVTv2-Plain,-0.77,"[-1.97%, +0.40%]",97883.0,0.1451,0.1451,NO (p >= 0.05)
+PVTv2-Plain vs. CMUNeXt,+3.90,"[+2.51%, +5.32%]",63519.0,5.916e-18,3.550e-17,YES (p < 0.05)
+
+# Table 3: Empirical Dice Inflation Caused by Near-Duplicate Leakage on BUSI (5-Fold CV)
+Model Architecture,Grouped 5-Fold Dice (%),Naive 5-Fold Dice (%),Dice Inflation Gap (Naive - Grouped),Bootstrap 95% CI,Fold Gaps (f0 to f4)
+PVTv2-Plain (Baseline),80.60 +/- 0.71%,81.56 +/- 2.66%,+0.96%,"[-0.15%, +2.03%]","+2.47%, +1.64%, -3.37%, +3.94%, +0.09%"
+CMUNeXt (Independent Reproduction),76.70 +/- 1.92%,78.54 +/- 2.45%,+1.84%,"[+0.76%, +2.94%]","+3.22%, +5.27%, -3.25%, +2.64%, +1.34%"
+
+# Table 4: Fold-by-Fold Cross-Validation Metrics on BUSI Benchmark
+Model Architecture,Fold 0 (%),Fold 1 (%),Fold 2 (%),Fold 3 (%),Fold 4 (%),Mean CV Dice (%) +/- SD,Mean CV IoU (%) +/- SD
+SCALE-Former (Ours),81.34,79.33,79.19,80.46,78.86,79.84 +/- 1.04,71.41 +/- 0.89
+PVTv2-Plain (Baseline),81.32,80.20,81.36,80.37,79.77,80.60 +/- 0.71,72.10 +/- 0.47
+CMUNeXt (Independent Reproduction),78.39,74.00,78.53,76.92,75.64,76.70 +/- 1.92,67.72 +/- 2.08
+
+# Table 5: Performance Stratified by Lesion Scale Terciles on BUSI Cohort (N=647)
+Model Architecture,Small Tercile (<=3.17% Area; N=216),Medium Tercile (3.17%-10.39% Area; N=215),Large Tercile (>10.39% Area; N=216),Overall Pooled (N=647)
+SCALE-Former (Ours),83.51% (75.64% IoU),78.01% (69.59% IoU),78.01% (69.01% IoU),79.85% (71.42% IoU)
+PVTv2-Plain (Baseline),83.52% (75.78% IoU),77.21% (68.67% IoU),81.10% (71.87% IoU),80.62% (72.11% IoU)
+CMUNeXt (Independent Reproduction),79.48% (71.19% IoU),73.96% (64.98% IoU),76.71% (67.03% IoU),76.72% (67.74% IoU)
+Ours Margin vs. CMUNeXt,+4.03% Dice,+4.05% Dice,+1.30% Dice,+3.13% Dice
+
+# Table 6: External Zero-Shot Domain Generalization on UDIAT Benchmark (N=163 Images, 815 Inferences)
+Model Architecture,Zero-Shot Dice (%) +/- SD,Zero-Shot IoU (%) +/- SD,Precision (%) +/- SD,Recall (%) +/- SD,HD95 (px) +/- SD,Empty Masks (Total / Mean+/-SD / Rate)
+SCALE-Former (Ours),78.69 +/- 1.60,70.00 +/- 1.92,74.83 +/- 2.50,90.79 +/- 0.69,23.74 +/- 2.80,0 total (0.0 +/- 0.0/f / 0.0%)
+PVTv2-Plain (Baseline),79.42 +/- 0.93,70.99 +/- 1.01,75.70 +/- 1.63,90.70 +/- 1.12,23.31 +/- 1.93,1 total (0.2 +/- 0.4/f / 0.12%)
+CMUNeXt (Independent Reproduction),70.72 +/- 2.79,61.59 +/- 2.49,65.98 +/- 2.63,87.73 +/- 3.85,31.76 +/- 3.01,12 total (2.4 +/- 3.2/f / 1.47%)
+
+# Table 7: Standardized Computational Efficiency Profile on NVIDIA Tesla T4 GPU (256x256, FP32, Batch 1)
+Model Architecture,Parameters (M),GMACs,GFLOPs (2xMAC),Peak VRAM (MB),Mean Latency (ms) +/- SD,Frame Rate (FPS)
+SCALE-Former (Ours),14.08,5.46,10.93,72.8,14.15 +/- 0.97,70.7
+PVTv2-Plain (Baseline),13.99,5.45,10.90,102.3,10.10 +/- 0.32,99.0
+CMUNeXt (Core) [ISBI 2024],3.15,7.42,14.84,73.2,9.12 +/- 0.28,109.6
+CMUNeXt (Runner Pipeline),5.52,11.20,22.41,73.2,9.12 +/- 0.28,109.6
+
+# Table 8: Component Ablation of Architectural Modules on BUSI
+Configuration,SATPA Pooling,FiLM Conditioning,Auxiliary Size Loss,Pooled Dice (%),Delta vs. Full SCALE-Former
+SCALE-Former (Ours),Fixed 1/3,Yes,Yes,79.85%,--
+w/o FiLM Conditioning,Fixed 1/3,No,Yes,79.12%,-0.73%
+w/o Auxiliary Size Loss,Fixed 1/3,Yes,No,79.45%,-0.40%
+PVTv2-Plain (Baseline),No,No,No,80.62%,+0.77%

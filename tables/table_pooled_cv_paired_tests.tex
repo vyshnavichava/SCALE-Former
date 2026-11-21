@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{Table Pooled Cv Paired Tests}
+\label{tab:table_pooled_cv_paired_tests}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccccc}
+\toprule
+Paired Comparison & Mean Delta (\%) & Cluster-Boot 95\% CI & Median Delta (\%) & Wilcoxon W & p (raw) & p (Holm) & Significant (alpha=0.05)? \\
+\midrule
+SCALE-Former (Selected) vs. CMUNeXt & 3.13 & [+1.87\%, +4.44\%] & 0.86 & 71955.00 & 0.00 & 0.00 & YES \\
+SCALE-Former (Selected) vs. PVTv2-Plain Base & -0.77 & [-1.97\%, +0.40\%] & -0.06 & 97883.00 & 0.15 & 0.15 & No \\
+SCALE-Former (Selected) vs. SCALE-Former (Full) & -0.02 & [-1.16\%, +1.11\%] & 0.33 & 92834.00 & 0.01 & 0.02 & YES \\
+SCALE-Former (Full) vs. CMUNeXt & 3.15 & [+1.71\%, +4.63\%] & 0.50 & 78811.00 & 0.00 & 0.00 & YES \\
+SCALE-Former (Full) vs. PVTv2-Plain Base & -0.75 & [-1.92\%, +0.39\%] & -0.43 & 88607.00 & 0.00 & 0.00 & YES \\
+PVTv2-Plain Base vs. CMUNeXt & 3.90 & [+2.51\%, +5.32\%] & 1.02 & 63519.00 & 0.00 & 0.00 & YES \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

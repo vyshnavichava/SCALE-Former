@@ -1,0 +1,7 @@
+Fold,Split Type,Test Size,Leaked Test Scans,Leakage Percentage (%)
+0,Naive StratifiedKFold,130,33,25.38
+1,Naive StratifiedKFold,130,30,23.08
+2,Naive StratifiedKFold,129,35,27.13
+3,Naive StratifiedKFold,129,30,23.26
+4,Naive StratifiedKFold,129,38,29.46
+Total / Overall,Naive StratifiedKFold,647,166,25.66

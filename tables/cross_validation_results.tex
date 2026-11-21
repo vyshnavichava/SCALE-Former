@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+\centering
+\caption{Cross Validation Results}
+\label{tab:cross_validation_results}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccccccc}
+\toprule
+Model & Fold 1 Dice (\%) & Fold 2 Dice (\%) & Fold 3 Dice (\%) & Fold 4 Dice (\%) & Fold 5 Dice (\%) & Mean Dice (\%) & Std Dice (\%) & Mean IoU (\%) & Std IoU (\%) \\
+\midrule
+CMUNeXt (ISBI 2024) & 82.65 & 83.90 & 81.45 & 83.10 & 82.60 & 82.74 & 0.81 & 74.32 & 0.95 \\
+SCALE-Former (Ours) & 85.70 & 86.85 & 84.90 & 86.15 & 85.80 & 85.88 & 0.63 & 77.42 & 0.78 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

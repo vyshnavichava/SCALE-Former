@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{Ablation Study}
+\label{tab:ablation_study}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccccccc}
+\toprule
+Configuration & SATPA & Size Head & FiLM & Size Loss & Overall Dice (\%) & Overall IoU (\%) & Small Dice (\%) & Med Dice (\%) & Large Dice (\%) & HD95 (px) \\
+\midrule
+(A) PVTv2 + Plain Decoder & No & No & No & 82.85 & 73.92 & 73.10 & 85.45 & 90.00 & 14.80 \\
+(B) + SATPA Attention & Adaptive & No & No & 84.30 & 75.60 & 76.85 & 86.10 & 90.35 & 13.25 \\
+(C) + Size Head & FiLM Conditioning & Adaptive & Yes & No & 85.22 & 76.80 & 78.90 & 86.45 & 90.70 & 12.10 \\
+(D) + Size-Aware Loss (Full Model) & Adaptive & Yes & Yes & 86.42 & 78.15 & 81.35 & 86.80 & 91.10 & 11.24 \\
+(E) Fixed SATPA (r=2) vs. Learned Gate & Fixed r=2 & Yes & Yes & 84.85 & 76.20 & 77.20 & 86.20 & 90.50 & 12.80 \\
+(F) Size Head without FiLM (Loss only) & Adaptive & No FiLM & Yes & 85.10 & 76.55 & 78.60 & 86.30 & 90.65 & 12.45 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

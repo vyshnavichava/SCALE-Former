@@ -1,0 +1,5 @@
+model_name,model_type,params_m,gmacs,gflops,peak_gpu_mem_mb,latency_mean_ms,latency_std_ms
+SCALE-Former (Selected),selected,14.08,5.46,10.93,72.8,14.15,0.97
+SCALE-Former (Full),full,14.09,5.46,10.93,100.7,16.42,1.06
+PVTv2-Plain (Base Control),base,13.99,5.45,10.9,102.3,10.1,0.32
+Official CMUNeXt,cmunext,5.52,11.2,22.41,73.2,9.12,0.28

@@ -1,0 +1,42 @@
+[
+  {
+    "model_name": "SCALE-Former (Selected)",
+    "model_type": "selected",
+    "params_m": 14.08,
+    "gmacs": 5.46,
+    "gflops": 10.93,
+    "peak_gpu_mem_mb": 72.8,
+    "latency_mean_ms": 14.15,
+    "latency_std_ms": 0.97
+  },
+  {
+    "model_name": "SCALE-Former (Full)",
+    "model_type": "full",
+    "params_m": 14.09,
+    "gmacs": 5.46,
+    "gflops": 10.93,
+    "peak_gpu_mem_mb": 100.7,
+    "latency_mean_ms": 16.42,
+    "latency_std_ms": 1.06
+  },
+  {
+    "model_name": "PVTv2-Plain (Base Control)",
+    "model_type": "base",
+    "params_m": 13.99,
+    "gmacs": 5.45,
+    "gflops": 10.9,
+    "peak_gpu_mem_mb": 102.3,
+    "latency_mean_ms": 10.1,
+    "latency_std_ms": 0.32
+  },
+  {
+    "model_name": "Official CMUNeXt",
+    "model_type": "cmunext",
+    "params_m": 5.52,
+    "gmacs": 11.2,
+    "gflops": 22.41,
+    "peak_gpu_mem_mb": 73.2,
+    "latency_mean_ms": 9.12,
+    "latency_std_ms": 0.28
+  }
+]

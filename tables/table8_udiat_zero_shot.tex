@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{Table8 Udiat Zero Shot}
+\label{tab:table8_udiat_zero_shot}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lcccccccc}
+\toprule
+Model & N & Dice (\%) & IoU (\%) & HD95 Mean (px) & HD95 Median (px) & Recall (\%) & Accuracy (\%) & Empty Preds \\
+\midrule
+SCALE-Former (Selected: ablation\_S) & 163 & 79.91 & 71.11 & 21.70 & 7.85 & 89.88 & 97.90 & 0 \\
+PVTv2-Plain Base (Control) & 163 & 80.19 & 72.05 & 20.61 & 8.22 & 88.87 & 98.32 & 1 \\
+SCALE-Former (Full) & 163 & 76.11 & 66.90 & 30.34 & 13.35 & 92.08 & 97.50 & 0 \\
+Official CMUNeXt & 163 & 70.07 & 61.07 & 31.44 & 13.00 & 87.61 & 96.17 & 1 \\
+PBE-UNet (arXiv 2026) & 163 & 60.04 & 52.19 & 28.81 & 17.39 & 63.65 & 97.21 & 16 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

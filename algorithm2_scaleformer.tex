@@ -1,0 +1,46 @@
+% Required packages in preamble:
+% \usepackage{algorithm}
+% \usepackage{algorithmic}
+
+\begin{algorithm}[t]
+\caption{SCALE-Former Forward Pass}
+\label{alg:scaleformer}
+\begin{algorithmic}[1]
+\REQUIRE Ultrasound scan $X \in \mathbb{R}^{3 \times 256 \times 256}$.
+\ENSURE Binary segmentation probability map $\hat{Y} \in [0, 1]^{1 \times 256 \times 256}$, deep supervision logits $\{\hat{Y}_{\text{ds}}^{(l)}\}_{l=0}^2$, predicted log area ratio $\hat{s}$.
+\STATE \COMMENT{\textbf{Stage 1: Hierarchical PVTv2-B1 Feature Extraction}}
+\STATE $\{F_1, F_2, F_3, F_4\} \leftarrow \text{PVTv2-B1}(X)$ \COMMENT{Strides 4, 8, 16, 32}
+\FOR{$l = 1$ \TO $4$}
+    \STATE $Z_l \leftarrow \text{LayerNorm}\left( W_{\text{proj}}^{(l)} \cdot \text{Flatten}(F_l) \right) \in \mathbb{R}^{N_l \times 64}$
+\ENDFOR
+\STATE \COMMENT{\textbf{Stage 2: Bottleneck Size Head \& FiLM Embedding}}
+\STATE $\bar{z} \leftarrow \text{GlobalAveragePool}(Z_4) \in \mathbb{R}^{64}$
+\STATE $\hat{s} \leftarrow \text{MLP}_{\text{reg}}(\bar{z}) \in \mathbb{R}$ \COMMENT{Predict scalar log area ratio}
+\STATE $e_s \leftarrow \text{MLP}_{\text{emb}}(\hat{s}) \in \mathbb{R}^{32}$ \COMMENT{Generate continuous size embedding}
+\STATE \COMMENT{\textbf{Stage 3: 4-Stage SATPA Decoder with FiLM Modulation}}
+\STATE $D_0 \leftarrow Z_4$ \COMMENT{Decoder Stage 0 (stride 32)}
+\FOR{$l = 0$ \TO $3$}
+    \IF{$l > 0$}
+        \STATE $D_l \leftarrow \text{UpsampleBilinear}(D_{l-1})$
+        \STATE $D_l \leftarrow \text{LinearFusion}([D_l, Z_{4-l}])$ \COMMENT{Skip connection}
+    \ENDIF
+    \STATE \COMMENT{Multi-scale SATPA attention across ratios $\mathcal{R}_l$}
+    \STATE $Q \leftarrow D_l W_Q$
+    \FOR{$m = 1$ \TO $3$}
+        \STATE $K_m \leftarrow \text{AvgPool}_{r_m}(D_l) W_K, \quad V_m \leftarrow \text{AvgPool}_{r_m}(D_l) W_V$
+        \STATE $A_m \leftarrow \text{Softmax}\left( \frac{Q K_m^T}{\sqrt{d_k}} \right) V_m$
+    \ENDFOR
+    \STATE $D_l \leftarrow D_l + W_{\text{out}} \cdot \frac{1}{3} \sum_{m=1}^3 A_m$ \COMMENT{Uniform mixture}
+    \STATE $D_l \leftarrow D_l + \text{TokenMLP}(\text{LayerNorm}(D_l))$
+    \STATE \COMMENT{Size-conditioned FiLM modulation}
+    \STATE $[\gamma_l, \beta_l] \leftarrow W_{\text{film}}^{(l)} e_s + b_{\text{film}}^{(l)}$
+    \STATE $D_l \leftarrow (1.0 + \gamma_l) \odot D_l + \beta_l$
+    \IF{$l < 3$}
+        \STATE $\hat{Y}_{\text{ds}}^{(l)} \leftarrow \text{LinearDS}_l(D_l)$ \COMMENT{Auxiliary deep supervision}
+    \ENDIF
+\ENDFOR
+\STATE \COMMENT{\textbf{Stage 4: Convolution-Free PixelShuffle Output}}
+\STATE $\hat{Y} \leftarrow \sigma\left( \text{PixelShuffle}_4(W_{\text{final}} D_3) \right) \in [0, 1]^{1 \times 256 \times 256}$
+\RETURN $\hat{Y}, \{\hat{Y}_{\text{ds}}^{(0)}, \hat{Y}_{\text{ds}}^{(1)}, \hat{Y}_{\text{ds}}^{(2)}\}, \hat{s}$
+\end{algorithmic}
+\end{algorithm}

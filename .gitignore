@@ -1,0 +1,38 @@
+# Large binary dataset files (> 100 MB not supported by GitHub)
+datasets/
+Dataset_BUSI_with_GT/
+Dataset_UDIAT/
+*.zip
+*.tar.gz
+*.7z
+
+# Model weights (> 50 MB, link provided in README or download via releases)
+checkpoints/*.pth
+*.pth
+*.pt
+*.ckpt
+*.bin
+*.npz
+
+# Python cache & temporary files
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.cache/
+*.log
+
+# LaTeX compilation temporaries
+*.aux
+*.bbl
+*.blg
+*.out
+*.synctex.gz
+*.toc
+*.fls
+*.fdb_latexmk
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini

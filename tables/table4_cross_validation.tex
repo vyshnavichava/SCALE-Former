@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{Table4 Cross Validation}
+\label{tab:table4_cross_validation}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lcccccccccccc}
+\toprule
+Model & Fold 0 (\%) & Fold 1 (\%) & Fold 2 (\%) & Fold 3 (\%) & Fold 4 (\%) & Mean Dice (\%) & Dice Std (sample, ddof=1) & Dice Std (pop, ddof=0) & Mean IoU (\%) & IoU Std (sample, ddof=1) & IoU Std (pop, ddof=0) & Mean HD95 (px) \\
+\midrule
+SCALE-Former (Full) & 80.64 & 80.43 & 80.22 & 78.49 & 79.47 & 79.85 & 0.88 & 0.79 & 71.12 & 0.84 & 0.75 & 24.86 \\
+SCALE-Former (Selected) (1/5 folds completed) & 81.34 &  &  &  &  & 81.34 &  &  & 72.42 &  &  & 18.51 \\
+Official CMUNeXt & 78.39 & 74.00 & 78.53 & 76.92 & 75.64 & 76.70 & 1.92 & 1.71 & 67.72 & 2.08 & 1.86 & 31.36 \\
+PVTv2-Plain Base (Control) & 81.32 & 80.20 & 81.36 & 80.37 & 79.77 & 80.60 & 0.71 & 0.63 & 72.10 & 0.47 & 0.42 & 23.01 \\
+PBE-UNet (Edge-CNN) (1/5 folds completed) & 77.07 &  &  &  &  & 77.07 &  &  & 68.13 &  &  & 25.32 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

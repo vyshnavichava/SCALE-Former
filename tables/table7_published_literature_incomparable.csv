@@ -1,0 +1,10 @@
+Model,Venue / Source,Dice (%),IoU (%),HD95 (px),Evaluation Split Protocol,Data Leakage Guard
+PBE-UNet,arXiv:2604.13791 (2026),85.34,77.52,11.66,Naive Random 5-Fold CV,None (Cross-split leakage present)
+MBE-UNet,IEEE JBHI 2026; 30(1): 575-585,84.14,75.02,14.12,Naive Random 5-Fold CV,None (Cross-split leakage present)
+CTO,Med. Image Anal. 2025 / arXiv:2505.04652,83.79,75.96,13.51,Naive Random 5-Fold CV,None (Cross-split leakage present)
+CMUNeXt (as reported in PBE-UNet),ISBI 2024 / cited in arXiv:2604.13791,83.05,74.91,14.34,Naive Random 5-Fold CV,None (Cross-split leakage present)
+Official CMUNeXt (Original Paper),ISBI 2024 (Tang et al.),79.86,71.56,N/A,Naive Random Hold-Out Split,None (Cross-split leakage present)
+Official CMUNeXt (Our Run),Verified Kaggle Execution,78.39,69.47,32.54,Duplicate-Safe Hold-Out (Fold 0),Strict dHash <= 3 grouping
+Official CMUNeXt (Our Run 5-Fold CV),Verified Kaggle Execution,76.70,67.72,31.36,Duplicate-Safe 5-Fold CV,Strict dHash <= 3 grouping
+SCALE-Former (Our Run),Verified Kaggle Execution,80.64,71.18,24.58,Duplicate-Safe Hold-Out (Fold 0),Strict dHash <= 3 grouping
+SCALE-Former (Our Run 5-Fold CV),Verified Kaggle Execution,79.85,71.12,24.86,Duplicate-Safe 5-Fold CV,Strict dHash <= 3 grouping

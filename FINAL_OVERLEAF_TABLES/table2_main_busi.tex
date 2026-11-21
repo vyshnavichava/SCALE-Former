@@ -1,0 +1,25 @@
+% ==============================================================================
+% TABLE II: Main Experimental Comparison on BUSI
+% ==============================================================================
+% Copy-paste directly into your IEEE manuscript.
+% Required packages in LaTeX preamble:
+%   \usepackage{booktabs}
+% ==============================================================================
+
+\begin{table}[h]
+\caption{Main Experimental Segmentation Performance on BUSI ($N=647$) Under Duplicate-Safe Grouped 5-Fold Cross-Validation}
+\label{tab:main_busi_results}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Dice (\%)} & \textbf{IoU (\%)} & \textbf{Precision (\%)} & \textbf{Recall (\%)} \\
+\midrule
+CMUNeXt (Independent Reproduction) & 76.70 $\pm$ 1.92 & 67.72 $\pm$ 2.08 & 78.86 & 79.86 \\
+PVTv2-Plain (Baseline) & \textbf{80.60 $\pm$ 0.71} & \textbf{72.10 $\pm$ 0.47} & \textbf{82.36} & \textbf{83.54} \\
+SCALE-Former (Ours) & 79.84 $\pm$ 1.04 & 71.41 $\pm$ 0.89 & 80.97 & 81.80 \\
+\bottomrule
+\end{tabular}
+\vspace{1ex}
+\parbox{\columnwidth}{\footnotesize \textit{Note:} Values represent fold-mean $\pm$ standard deviation across 5 folds (pooled values across all 647 out-of-fold test scans: CMUNeXt: 76.72\% Dice, 67.74\% IoU; PVTv2-Plain: 80.62\% Dice, 72.11\% IoU; SCALE-Former: 79.85\% Dice, 71.42\% IoU). All models were evaluated on identical certified duplicate-safe grouped 5-fold partitions. Paired Wilcoxon signed-rank testing on matched cases ($N=647$) confirms SCALE-Former (Ours) significantly outperforms CMUNeXt ($W = 71955.0, p = 1.47 \times 10^{-11}$, mean $\Delta = +3.13\%$), while the difference against PVTv2-Plain Base is not statistically significant ($W = 97883.0, p = 0.1451$, mean $\Delta = -0.77\%$).}
+\end{table}

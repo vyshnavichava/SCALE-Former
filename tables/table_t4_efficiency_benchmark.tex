@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Table T4 Efficiency Benchmark}
+\label{tab:table_t4_efficiency_benchmark}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+Model Architecture & Parameters (M) & GMACs & GFLOPs & Peak GPU Memory (MB) & Latency (ms) \\
+\midrule
+SCALE-Former (Selected) & 14.08M & 5.46 & 10.93 & 72.8 MB & 14.15 +/- 0.97 ms \\
+SCALE-Former (Full) & 14.09M & 5.46 & 10.93 & 100.7 MB & 16.42 +/- 1.06 ms \\
+PVTv2-Plain (Base Control) & 13.99M & 5.45 & 10.90 & 102.3 MB & 10.10 +/- 0.32 ms \\
+Official CMUNeXt & 5.52M & 11.20 & 22.41 & 73.2 MB & 9.12 +/- 0.28 ms \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

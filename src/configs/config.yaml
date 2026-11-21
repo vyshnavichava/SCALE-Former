@@ -1,0 +1,71 @@
+# SCALE-Former Experiment Configuration
+# Conference Paper: Breast Ultrasound Tumor Segmentation (BUSI)
+
+project_name: "SCALE-Former-BUSI"
+experiment_version: "1.0.0"
+
+dataset:
+  name: "BUSI"
+  data_dir: "Dataset_BUSI_with_GT"
+  categories: ["benign", "malignant"]
+  total_samples: 647
+  image_size: [256, 256]
+  split:
+    train_ratio: 0.70
+    val_ratio: 0.10
+    test_ratio: 0.20
+    seed: 42
+  augmentation:
+    hflip_prob: 0.5
+    vflip_prob: 0.5
+    rotation_deg: 20
+    scale_range: [0.85, 1.15]
+    brightness_range: [0.8, 1.2]
+    contrast_range: [0.8, 1.2]
+
+model:
+  name: "SCALEFormer"
+  encoder:
+    backbone: "pvt_v2_b1"
+    pretrained: true
+    channels: [64, 128, 320, 512]
+    common_width: 64
+  decoder:
+    stages: 4
+    channels: 64
+    satpa:
+      num_heads: 4
+      pooling_ratios_stage0: [1, 2, 4]
+      pooling_ratios_stage1: [1, 2, 4]
+      pooling_ratios_stage2: [2, 4, 8]
+      pooling_ratios_stage3: [4, 8, 16]
+    film:
+      embed_dim: 32
+      identity_init: true
+    head:
+      type: "Linear + PixelShuffle(x4)"
+
+training:
+  optimizer: "AdamW"
+  lr_decoder: 0.001
+  lr_encoder: 0.0001
+  weight_decay: 0.0001
+  scheduler: "CosineAnnealingLR"
+  batch_size: 8
+  epochs: 100
+  mixed_precision: true
+  loss:
+    name: "SizeAwareLoss"
+    dice_weight: 1.0
+    bce_weight: 0.5
+    deep_supervision_weights: [0.4, 0.3, 0.2]
+    size_head_weight: 0.1
+    weight_clamp: [0.5, 3.0]
+
+evaluation:
+  metrics: ["dice", "iou", "hd95", "recall", "accuracy"]
+  efficiency: ["parameters_M", "gflops", "latency_ms"]
+  tertile_analysis: ["small", "medium", "large"]
+  cross_validation:
+    folds: 5
+    statistical_test: "Wilcoxon signed-rank"

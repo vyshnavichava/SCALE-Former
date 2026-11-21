@@ -1,0 +1,34 @@
+% Required packages in preamble:
+% \usepackage{algorithm}
+% \usepackage{algorithmic}
+
+\begin{algorithm}[t]
+\caption{Duplicate-Aware Grouped 5-Fold Cross-Validation}
+\label{alg:grouped_cv}
+\begin{algorithmic}[1]
+\REQUIRE Dataset $\mathcal{D} = \{(X_i, y_i)\}_{i=1}^N$ with $N=647$ lesion scans, Hamming threshold $\theta = 3$, folds $K = 5$, random seed $S = 42$.
+\ENSURE $K$ disjoint partitions $\{\mathcal{F}_k\}_{k=1}^K$ with zero cross-fold near-duplicate leakage.
+\STATE \textbf{Initialize:} Adjacency graph $G = (V, E)$ with $V = \{1, \dots, N\}$ and $E = \emptyset$.
+\FOR{each scan $i \in \{1, \dots, N\}$}
+    \STATE $X_i^{\text{gray}} \leftarrow \text{ResizeGrayscale}(X_i, \text{width}=9, \text{height}=8)$
+    \STATE $H_i \leftarrow \left[ X_i^{\text{gray}}(x+1, y) > X_i^{\text{gray}}(x, y) \right]_{x=1, y=1}^{8, 8} \in \{0, 1\}^{64}$
+\ENDFOR
+\FOR{$i = 1$ \TO $N-1$}
+    \FOR{$j = i + 1$ \TO $N$}
+        \STATE $d_H(H_i, H_j) \leftarrow \sum_{b=1}^{64} \mathbb{I}(H_{i, b} \neq H_{j, b})$
+        \IF{$d_H(H_i, H_j) \le \theta$}
+            \STATE $E \leftarrow E \cup \{(i, j)\}$
+        \ENDIF
+    \ENDFOR
+\ENDFOR
+\STATE $\{C_1, C_2, \dots, C_M\} \leftarrow \text{ConnectedComponents}(G)$ \COMMENT{$M=535$ clusters}
+\FOR{each cluster $C_m$ and each scan $i \in C_m$}
+    \STATE $g_i \leftarrow m$ \COMMENT{Assign cluster group identifier}
+\ENDFOR
+\STATE $\{\mathcal{F}_1, \dots, \mathcal{F}_K\} \leftarrow \text{StratifiedGroupKFold}(\mathcal{D}, \text{labels}=\mathbf{y}, \text{groups}=\mathbf{g}, K, S)$
+\FOR{$k = 1$ \TO $K$}
+    \STATE \textbf{Assert:} $\text{Groups}(\mathcal{F}_k^{\text{train}}) \cap \text{Groups}(\mathcal{F}_k^{\text{test}}) = \emptyset$
+\ENDFOR
+\RETURN $\{\mathcal{F}_1, \dots, \mathcal{F}_K\}$
+\end{algorithmic}
+\end{algorithm}

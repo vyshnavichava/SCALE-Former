@@ -1,0 +1,3 @@
+Model,Source,Protocol,Dice (%),IoU (%),HD95 (px),Recall (%),Accuracy (%)
+CMUNeXt (Published in PBE-UNet 2026),Quoted from arXiv 2026,Different Split / Cross-Val,83.05,74.91,14.34,83.8,96.95
+PBE-UNet (Published 2026),Quoted from arXiv 2026,Different Split / Cross-Val,85.34,77.1,12.85,86.15,97.2

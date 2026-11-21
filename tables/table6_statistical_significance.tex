@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\caption{Table6 Statistical Significance}
+\label{tab:table6_statistical_significance}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccccccccc}
+\toprule
+Comparison & N & Mean Delta (\%) & Cluster-Boot 95\% CI (Mean) & Median Delta (\%) & Cluster-Boot 95\% CI (Median) & Paired t-stat & t p-value & Wilcoxon W & Wilcoxon p (raw) & Wilcoxon p (Holm) & Significant (alpha=0.05) \\
+\midrule
+SCALE-Former (Full) vs. Official CMUNeXt & 135 & 2.24 & [-1.32\%, +6.67\%] & 0.40 & [-0.46\%, +0.87\%] & 1.51 & 0.13 & 4127.00 & 0.31 & 0.85 & False \\
+SCALE-Former (Full) vs. PVTv2-Plain Base (Control) & 135 & -0.68 & [-3.45\%, +2.13\%] & -0.58 & [-1.14\%, -0.16\%] & -0.54 & 0.59 & 3580.00 & 0.03 & 0.13 & False \\
+SCALE-Former (Full) vs. Pretrained ResNet34-UNet & 135 & 4.13 & [+0.14\%, +8.70\%] & 0.02 & [-0.65\%, +1.16\%] & 2.42 & 0.02 & 4102.00 & 0.28 & 0.85 & False \\
+PVTv2-Plain Base vs. Official CMUNeXt & 135 & 2.92 & [+0.29\%, +5.88\%] & 0.65 & [+0.22\%, +1.53\%] & 2.44 & 0.02 & 3107.00 & 0.00 & 0.01 & True \\
+SCALE-Former (Selected) vs. Official CMUNeXt & 135 & 2.95 & [+0.12\%, +6.45\%] & 0.76 & [+0.28\%, +1.23\%] & 2.34 & 0.02 & 3360.00 & 0.01 & 0.04 & True \\
+SCALE-Former (Selected) vs. PVTv2-Plain Base & 135 & 0.02 & [-1.50\%, +1.69\%] & -0.06 & [-0.62\%, +0.32\%] & 0.03 & 0.97 & 4272.00 & 0.48 & 0.85 & False \\
+SCALE-Former (Full) vs. PBE-UNet & 135 & 3.57 & [+0.00\%, +8.13\%] & 0.29 & [-0.31\%, +1.29\%] & 2.34 & 0.02 & 3823.00 & 0.09 & 0.37 & False \\
+SCALE-Former (Full) vs. CTO & 135 & 7.39 & [+3.68\%, +11.51\%] & 1.30 & [+0.43\%, +3.50\%] & 4.32 & 0.00 & 2618.00 & 0.00 & 0.00 & True \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

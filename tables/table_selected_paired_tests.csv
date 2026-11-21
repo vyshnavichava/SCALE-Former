@@ -1,0 +1,3 @@
+Comparison,Mean Delta (%),Wilcoxon W,p-value,Significant?
+Selected vs. CMUNeXt,+3.13%,71955.0,4.89713083524838e-12,YES
+Selected vs. PVTv2-Plain,-0.77%,97883.0,0.14505393098475672,No

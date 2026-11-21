@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Efficiency T4 Benchmark}
+\label{tab:efficiency_t4_benchmark}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccccc}
+\toprule
+model name & model type & params m & gmacs & gflops & peak gpu mem mb & latency mean ms & latency std ms \\
+\midrule
+SCALE-Former (Selected) & selected & 14.08 & 5.46 & 10.93 & 72.80 & 14.15 & 0.97 \\
+SCALE-Former (Full) & full & 14.09 & 5.46 & 10.93 & 100.70 & 16.42 & 1.06 \\
+PVTv2-Plain (Base Control) & base & 13.99 & 5.45 & 10.90 & 102.30 & 10.10 & 0.32 \\
+Official CMUNeXt & cmunext & 5.52 & 11.20 & 22.41 & 73.20 & 9.12 & 0.28 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

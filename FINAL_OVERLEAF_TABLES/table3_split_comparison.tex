@@ -1,0 +1,30 @@
+% ==============================================================================
+% TABLE III: Random Split vs Duplicate-Aware Grouped Split
+% ==============================================================================
+% Copy-paste directly into your IEEE manuscript.
+% Required packages in LaTeX preamble:
+%   \usepackage{booktabs}
+%   \usepackage{multirow}
+% ==============================================================================
+
+\begin{table*}[t]
+\caption{Impact of Evaluation Split Strategy on BUSI Performance: Naive Random Split vs. Duplicate-Aware Grouped Split}
+\label{tab:split_comparison}
+\centering
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Model} & \textbf{Split Protocol} & \textbf{Dice (\%)} & \textbf{IoU (\%)} & \textbf{Performance Difference (\%)} & \textbf{Test Samples} \\
+\midrule
+\multirow{2}{*}{PVTv2-Plain (Baseline)} & Duplicate-Aware Grouped & 80.60 $\pm$ 0.71 & 72.10 $\pm$ 0.47 & \textit{Reference Baseline} & 647 (0 leaked) \\
+ & Naive Stratified Random & 81.56 $\pm$ 2.66 & 73.35 $\pm$ 2.52 & +0.96 (Dice), +1.25 (IoU) & 647 (166 leaked; 25.66\%) \\
+\midrule
+\multirow{2}{*}{CMUNeXt (Independent Repr.)} & Duplicate-Aware Grouped & 76.70 $\pm$ 1.92 & 67.72 $\pm$ 2.08 & \textit{Reference Baseline} & 647 (0 leaked) \\
+ & Naive Stratified Random & 78.54 $\pm$ 2.45 & 69.84 $\pm$ 2.28 & \textbf{+1.84} (Dice), +2.12 (IoU) & 647 (166 leaked; 25.66\%) \\
+\bottomrule
+\end{tabular}
+\vspace{1ex}
+\parbox{\textwidth}{\footnotesize \textit{Note on Perceptual Near-Duplicate Overlap \& Proposed Model Protocol:}
+1) \textbf{Perceptual Overlap Mechanism:} 64-bit difference hashing ($\text{dHash} \le 3$) identified 126 near-duplicate scan pairs in BUSI forming 98 multi-scan clusters (210 scans) alongside 437 singletons (535 independent entities). Under standard naive 5-fold cross-validation, exactly 166 of the 647 test scans (25.66\%) have visually near-identical sibling frames in their respective training partitions, causing $+0.96\%$ (PVTv2-Plain, 95\% CI: $[-0.15\%, +2.03\%]$) and $+1.84\%$ (CMUNeXt, 95\% CI: $[+0.76\%, +2.94\%]$) empirical performance differences. We use the terminology \textit{perceptual near-duplicate overlap} rather than confirmed patient leakage due to omitted hospital patient IDs in the public dataset.
+2) \textbf{Protocol for SCALE-Former (Ours):} In the experiment records, SCALE-Former (Ours) was trained and evaluated strictly on the certified clean, duplicate-aware grouped 5-fold split ($79.84 \pm 1.04\%$ Dice, $71.41 \pm 0.89\%$ IoU). It was not evaluated on the naive split in the experiment logs; its naive-split performance is omitted to avoid fabricating unverified results.}
+\end{table*}

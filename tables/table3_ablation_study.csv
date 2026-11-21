@@ -1,0 +1,10 @@
+Configuration,SATPA Gate,Size Head & FiLM,Loss Formulation,Val Dice (Peak %),Peak Epoch,Test Dice (%),Test IoU (%),HD95 Mean (px),HD95 Median (px),Small Dice (%),Medium Dice (%),Large Dice (%)
+SCALE-Former (Full Model),Learned dynamic gate,Yes (Identity init),Size-aware weighted + DS,79.52,12,80.64,71.18,24.58,9.0,80.73,80.77,80.41
+w/ Fixed SATPA (Uniform gate) [SELECTED],"Fixed uniform (1/3, 1/3, 1/3)",Yes (Identity init),Size-aware weighted + DS,80.19,45,81.34,72.42,18.51,6.57,83.72,78.74,81.56
+w/ Heuristic Mean-Ratio Gate,Heuristic log-area gate,Yes (Identity init),Size-aware weighted + DS,79.73,76,81.76,72.68,21.1,7.32,84.07,78.42,82.78
+w/o FiLM (Size Head only),Learned dynamic gate,Size head w/o FiLM,Size-aware weighted + DS,79.03,71,81.41,72.66,20.01,6.38,85.16,77.76,81.32
+w/o Size Head & FiLM,Learned dynamic gate,None (Disabled),Size-aware weighted + DS,79.63,33,81.56,72.28,20.16,6.69,83.21,79.49,81.99
+w/o Size-Aware Loss (Standard Loss),Learned dynamic gate,Yes (Identity init),Standard Dice+BCE w/o size weight,78.44,41,78.71,70.02,28.59,7.21,79.95,76.7,79.49
+Fixed SATPA + No FiLM,"Fixed uniform (1/3, 1/3, 1/3)",None (Disabled),Size-aware weighted + DS,79.3,64,80.11,71.66,23.09,7.62,84.27,75.5,80.56
+Fixed SATPA + Standard Loss,"Fixed uniform (1/3, 1/3, 1/3)",Yes (Identity init),Standard Dice+BCE w/o size weight,79.98,33,82.08,72.8,19.68,8.49,82.21,82.35,81.67
+No FiLM + Standard Loss,Learned dynamic gate,None (Disabled),Standard Dice+BCE w/o size weight,79.42,70,80.85,72.42,24.38,6.62,83.85,76.85,81.85

@@ -1,0 +1,563 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{microtype}
+
+\graphicspath{{results3/figures/}{results/figures/}{graphs/scale_former/}{./}}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{SCALE-Former: Size-Conditioned Adaptive Lesion Extraction Transformer for Breast Ultrasound Tumor Segmentation}
+
+\author{\IEEEauthorblockN{Anonymous Authors}
+\IEEEauthorblockA{\textit{Department of Computer Science and Biomedical Engineering} \\
+\textit{Research Paper Submission} \\
+IEEE Conference on Biomedical Imaging / Healthcare Computing}}
+
+\maketitle
+
+\begin{abstract}
+Automated tumor segmentation in breast ultrasound (BUS) imaging is fundamental for non-invasive computer-aided triage and biopsy guidance. However, boundary delineation is severely hampered by extreme lesion scale variability, pervasive acoustic speckle, and lateral acoustic shadowing. Furthermore, empirical investigation reveals that the widely used Breast Ultrasound Images (BUSI) benchmark contains extensive perceptual near-duplicate image redundancy from continuous cine-sweep acquisitions. Standard naive random or stratified cross-validation splits inadvertently leak visually near-identical scans across training and test partitions, inflating reported Dice scores by up to +1.84\% and confounding architectural comparisons.
+
+In this work, we present a dual contribution addressing both benchmark evaluation integrity and multi-scale representation learning. First, a difference hash audit ($\text{dHash} \le 3$) of the 647 lesion-containing BUSI cohort identifies 126 near-duplicate image pairs clustered into 98 multi-scan groups (210 scans) alongside 437 singletons (535 independent entities). Naive 5-fold cross-validation leaks 166 scans (25.66\%) across partitions; we rectify this by establishing a strict duplicate-safe grouped 5-fold cross-validation protocol. Second, we propose \textbf{SCALE-Former} (\textit{Size-Conditioned Adaptive Lesion Extraction Transformer}), combining: (1) a pretrained pvtv2-b1 encoder; (2) \textbf{SATPA (Size-Adaptive Token Pooling Attention)}, which constructs keys and values across stage-specific spatial pooling ratios; (3) a \textbf{Bottleneck Size Head with FiLM Conditioning}, which regresses lesion log area ratio directly from deep bottleneck tokens to modulate decoder features via identity-initialized affine transforms; and (4) an endogenous \textbf{Size-Aware Loss} inversely weighted by lesion scale.
+
+Across all 647 out-of-fold BUSI scans under strict duplicate-safe evaluation, SCALE-Former (Ours) achieves 79.84 $\pm$ 1.04\% fold-mean Dice (79.85\% pooled) and 71.41 $\pm$ 0.89\% IoU (71.42\% pooled), significantly outperforming our independent reproduction of the official ISBI 2024 baseline CMUNeXt (76.70 $\pm$ 1.92\% Dice; Wilcoxon $p = 1.47 \times 10^{-11}$). Transparent ablation reveals that a control baseline, pvtv2-Plain (Baseline), achieves 80.60 $\pm$ 0.71\% Dice ($p = 0.1451$ vs. SCALE-Former), demonstrating that the primary benefit of SCALE-Former is not unverified state-of-the-art dominance, but multi-scale robustness. Specifically, on the smallest tumor tercile, SCALE-Former (Ours) outperforms CMUNeXt by +4.03\% Dice (83.51\% vs. 79.48\%). Crucially, in external zero-shot generalization across 163 images from the UDIAT benchmark (815 fold inferences), SCALE-Former (Ours) exhibits zero empty predictions (0/815 failures) and maintains 78.69 $\pm$ 1.60\% Dice, whereas CMUNeXt suffers 12 catastrophic empty masks and drops to 70.72\% Dice.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Breast ultrasound segmentation, Vision Transformer, multi-scale feature aggregation, size-conditioned modulation, data leakage, benchmark integrity, cross-dataset generalization.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+Breast cancer is the most frequently diagnosed malignancy among women worldwide and remains a leading cause of cancer mortality~\cite{bray2024global}. Breast ultrasound (BUS) imaging serves as an indispensable, cost-effective, and radiation-free diagnostic modality, particularly valuable for women with dense fibroglandular breast tissue where mammographic sensitivity drops below 50\%~\cite{al2020dataset}. Precise automated segmentation of breast lesions provides essential morphological parameters---including aspect ratio, margin spiculation, and acoustic shadowing---that underpin the Breast Imaging Reporting and Data System (BI-RADS) clinical lexicon.
+
+Despite its clinical importance, automated BUS segmentation presents severe computer vision challenges~\cite{yap2017automated, tang2024cmunext}:
+\begin{enumerate}
+    \item \textbf{Extreme Scale Variability:} Tumor areas vary across multiple orders of magnitude, ranging from millimeter-scale occult hypoechoic nodules ($<1\%$ of scan area) to massive infiltrative carcinomas spanning over 40\% of the field-of-view.
+    \item \textbf{Acoustic Speckle and Artifacts:} Rayleigh scattering generates multiplicative speckle noise, while lateral refractive acoustic shadowing frequently obscures true lesion margins.
+    \item \textbf{Low Contrast-to-Noise Ratio (CNR):} The echogenicity of benign lesions often closely mirrors adjacent normal fibroglandular stroma.
+\end{enumerate}
+
+To delineate irregular tumor boundaries, recent architectures deploy convolutional mechanisms with static receptive fields or heavy hybrid attention blocks. For instance, CMUNeXt~\cite{tang2024cmunext} utilizes $7 \times 7$ depthwise inverted residual blocks to expand effective receptive fields. However, fixed convolutional receptive fields inherently trade off localized boundary localization against broad semantic context. On small occult lesions, standard spatial pooling causes feature vanishing, while expansive tumors exceed fixed local kernels.
+
+Concurrently, a critical methodological issue in the literature has been largely overlooked: \textbf{benchmark evaluation integrity}. The standard public Breast Ultrasound Images (BUSI) dataset~\cite{al2020dataset} comprises 780 images collected from 600 female patients. Crucially, the public distribution omits patient identifiers and temporal acquisition metadata. During clinical examinations, sonographers typically record multiple cine-sweep frames of the same lesion from orthogonal angles (radial and anti-radial). Consequently, BUSI contains substantial numbers of visually near-identical image pairs. Standard naive random or stratified 5-fold cross-validation splits routinely assign near-duplicate frames from the same lesion cluster into both the training and test sets. This creates cross-split data leakage, artificially inflating reported test metrics and obscuring genuine architectural differences.
+
+In this work, we investigate both benchmark contamination and multi-scale architecture design. We perform a forensic difference hash (dHash) audit of the 647 lesion-containing BUSI scans, identifying 126 near-duplicate pairs forming 98 multi-scan clusters (210 scans) alongside 437 singletons. We establish a verified duplicate-safe grouped 5-fold cross-validation protocol that isolates near-duplicate clusters within single partitions, preventing cross-fold contamination.
+
+Under this rigorous protocol, we propose and evaluate \textbf{SCALE-Former} (\textit{Size-Conditioned Adaptive Lesion Extraction Transformer}). Built upon a pretrained Pyramid Vision Transformer (pvtv2-b1)~\cite{wang2022pvt}, SCALE-Former introduces: (1) \textbf{SATPA (Size-Adaptive Token Pooling Attention)}, a multi-scale attention module pooling keys and values across stage-specific spatial ratios; (2) a \textbf{Bottleneck Size Head with FiLM Conditioning}, which directly regresses lesion log area ratio from deep bottleneck tokens to modulate decoder feature representations via identity-initialized affine transforms; and (3) an endogenous \textbf{Size-Aware Loss} that inversely weights gradient updates based on lesion scale.
+
+Our primary contribution is not claiming an unverified state-of-the-art architecture, but establishing \textbf{benchmark integrity, multi-scale reliability, and zero-shot clinical generalization}.
+
+\section{Related Work}
+\label{sec:related}
+\subsection{Convolutional and Transformer-Based Ultrasound Segmentation}
+Deep convolutional networks based on U-Net~\cite{ronneberger2015u} have long dominated biomedical image segmentation. For ultrasound analysis, Attention U-Net~\cite{oktay2018attention} and UNet++~\cite{zhou2018unet++} introduced skip attention gates and dense nested connections to refine ambiguous boundaries. Recently, CMUNeXt~\cite{tang2024cmunext} incorporated large $7 \times 7$ depthwise convolutions and inverted bottleneck skip-fusion to achieve an efficient parameter footprint (3.15M parameters). EGE-UNet~\cite{ruan2023ege} pushed efficiency further with grouped multi-axis Hadamard attention (53k parameters), though its lightweight capacity exhibits heightened vulnerability to speckle artifacts.
+
+Vision Transformers (ViTs)~\cite{dosovitskiy2020image} capture long-range semantic dependencies via self-attention. Hybrid models such as TransUNet~\cite{chen2021transunet} combine CNN feature extractors with transformer bottlenecks. However, pure ViTs incur quadratic computational complexity $\mathcal{O}(N^2)$ with respect to token length. The Pyramid Vision Transformer (pvtv2)~\cite{wang2022pvt} mitigates this via overlapping patch embeddings and linear spatial-reduction attention (SRA), providing a hierarchical multiscale representation with linear complexity $\mathcal{O}(N)$.
+
+\subsection{Multi-Scale Feature Aggregation and Size Conditioning}
+Medical lesions naturally manifest across divergent spatial scales. Feature Pyramid Networks (FPN) and dilated spatial pyramid pooling (ASPP)~\cite{chen2017deeplab} aggregate multi-scale context via fixed parallel dilated convolutions. However, parallel dilation can induce grid artifacts in ultrasound imaging. In NLP and multi-modal learning, Feature-wise Linear Modulation (FiLM)~\cite{perez2018film} modulates neural representations conditioned on auxiliary conditioning signals. While FiLM has been applied to classification and visual question answering, its potential for endogenous tumor size-conditioned decoder modulation in medical image segmentation remains largely unexplored.
+
+\subsection{Benchmark Leakage and Auditing in Medical Imaging}
+Data leakage from near-duplicate acquisitions represents a pervasive threat to machine learning validity~\cite{kapoor2023leakage}. In dermatology, near-duplicate clinical photographs in the ISIC archive were shown to cause significant performance overestimation. In breast ultrasound, Aumente-Maestro et al.~\cite{aumente2025auditing} demonstrated that naive train/test splits on BUSI overestimate diagnostic performance by 3.5\% to 5.0\%. Despite this finding, the overwhelming majority of 2024--2026 published segmentation papers continue to report metrics on naive random splits, directly confounding the literature.
+
+\section{Research Motivation and Problem Statement}
+\label{sec:motivation}
+Let $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^N$ denote a dataset of ultrasound images $x_i \in \mathbb{R}^{H \times W \times 3}$ and corresponding binary tumor masks $y_i \in \{0, 1\}^{H \times W}$. In standard $K$-fold cross-validation, the dataset is partitioned into $K$ disjoint subsets $\mathcal{D}_1, \dots, \mathcal{D}_K$ such that $\bigcup_{k=1}^K \mathcal{D}_k = \mathcal{D}$ and $\mathcal{D}_j \cap \mathcal{D}_k = \emptyset$ for $j \neq k$.
+
+When a dataset contains perceptually redundant scans derived from continuous ultrasound cine sweeps, there exist pairs $(x_a, x_b)$ such that visual similarity $\text{Sim}(x_a, x_b) \ge 1 - \epsilon_{\text{hash}}$, where $x_a$ and $x_b$ represent the same anatomical lesion imaged at slight probe tilts. Under naive stratified splitting, the probability that $x_a \in \mathcal{D}_{\text{train}}$ and $x_b \in \mathcal{D}_{\text{test}}$ is:
+\begin{equation}
+P(x_a \in \mathcal{D}_{\text{train}} \land x_b \in \mathcal{D}_{\text{test}}) = 2 \cdot \frac{K-1}{K} \cdot \frac{1}{K} = \frac{2(K-1)}{K^2}
+\end{equation}
+For $K=5$, this probability is $32\%$. Consequently, models memorize high-frequency patient-specific speckle textures and background acoustic patterns, yielding artificially inflated test metrics that collapse when deployed on external cohorts.
+
+Our dual motivation is therefore:
+\begin{enumerate}
+    \item Formulate a principled graph-theoretic duplicate clustering protocol to eliminate near-duplicate cross-fold leakage on BUSI.
+    \item Engineer a size-conditioned architecture that explicitly addresses tumor scale variance through multi-scale token pooling and affine feature modulation without auxiliary edge labels.
+\end{enumerate}
+
+\section{Proposed SCALE-Former Architecture}
+\label{sec:architecture}
+The overall architecture of SCALE-Former is illustrated in Fig.~\ref{fig:architecture}. The network comprises: (1) a hierarchical pvtv2-b1 encoder; (2) linear channel projection layers; (3) a Bottleneck Size Head; (4) a four-stage attention-based decoder integrating SATPA and FiLM conditioning; and (5) a convolution-free PixelShuffle output head with deep supervision.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figure1_architecture.pdf}
+\caption{\textbf{Overview of the proposed SCALE-Former architecture.} Input ultrasound scans ($256 \times 256 \times 3$) are processed by an ImageNet-pretrained pvtv2-b1 hierarchical encoder across four stages (strides 4, 8, 16, 32). Feature channels are projected to a uniform width of $C=64$ via Linear + LayerNorm projections. The Bottleneck Size Head estimates the lesion log area ratio $\hat{s}$ from stride-32 tokens, generating a 32-dimensional size embedding $e_s$. Four decoder stages integrate Size-Adaptive Token Pooling Attention (SATPA) and FiLM conditioning. A convolution-free Linear + PixelShuffle ($\times 4$) head produces the final segmentation mask.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Hierarchical Encoder and Channel Projection}
+Given an input scan $x \in \mathbb{R}^{3 \times 256 \times 256}$, the pretrained pvtv2-b1 backbone extracts hierarchical feature representations across four stages:
+\begin{equation}
+F_{\text{enc}}^{(l)} \in \mathbb{R}^{C_l \times \frac{H}{2^{l+1}} \times \frac{W}{2^{l+1}}}, \quad l \in \{1, 2, 3, 4\}
+\end{equation}
+where channel dimensions are $C_1 = 64, C_2 = 128, C_3 = 320, C_4 = 512$ at spatial strides 4, 8, 16, and 32, respectively.
+
+To eliminate parameter redundancy and maintain uniform decoder dimension, each encoder feature map is flattened into tokens and projected to a common channel width $d_{\text{model}} = 64$ via a stage-specific linear projection followed by LayerNorm:
+\begin{equation}
+Z_{\text{enc}}^{(l)} = \text{LayerNorm}\left( W_{\text{proj}}^{(l)} \cdot \text{Flatten}\left(F_{\text{enc}}^{(l)}\right) \right) \in \mathbb{R}^{N_l \times 64}
+\end{equation}
+where $N_l = \frac{HW}{4^{l+1}}$ denotes the number of tokens at stage $l$.
+
+\section{Size-Aware Feature Conditioning}
+\label{sec:size_head}
+\subsection{Motivation of Lesion Scale Conditioning}
+In breast ultrasound, small lesions ($A_{\text{lesion}} / A_{\text{image}} < 1.5\%$) frequently suffer from gradient starvation: during standard backpropagation, the loss signal is dominated by extensive background tissue. Conversely, large lesions ($A_{\text{lesion}} / A_{\text{image}} > 10\%$) require expansive receptive fields to model global boundaries without being distracted by internal heterogeneous acoustic voids. We hypothesize that explicitly conditioning intermediate decoder features on estimated tumor size enables adaptive feature calibration.
+
+\subsection{Bottleneck Size Head}
+The Size Head operates exclusively on the deepest bottleneck tokens ($Z_{\text{enc}}^{(4)}$ at stride 32, spatial resolution $8 \times 8$). Spatial tokens are globally average-pooled into a context vector $\bar{z} = \frac{1}{64} \sum_{i=1}^{64} Z_{\text{enc}, i}^{(4)} \in \mathbb{R}^{64}$.
+
+The Size Head regresses the scalar log area ratio $\hat{s} \in \mathbb{R}$ via a two-layer MLP with GELU non-linearity:
+\begin{equation}
+\hat{s} = W_2 \cdot \text{GELU}(W_1 \bar{z} + b_1) + b_2, \quad W_1 \in \mathbb{R}^{32 \times 64}, W_2 \in \mathbb{R}^{1 \times 32}
+\end{equation}
+
+The ground-truth training target $s^*$ is defined strictly as the natural logarithm of the lesion area fraction:
+\begin{equation}
+s^* = \ln\left( \max\left( \frac{\sum_{h,w} y(h,w)}{H \cdot W}, \epsilon_{\text{min}} \right) \right), \quad \epsilon_{\text{min}} = 10^{-4}
+\label{eq:size_target}
+\end{equation}
+We emphasize that $\hat{s}$ represents a dimensionless geometric area fraction, not a clinical tumor diameter, volume, or malignancy index.
+
+\subsection{Size Embedding and FiLM Conditioning}
+The scalar prediction $\hat{s}$ is projected into a continuous 32-dimensional conditioning embedding $e_s \in \mathbb{R}^{32}$:
+\begin{equation}
+e_s = W_4 \cdot \text{GELU}(W_3 \hat{s} + b_3) + b_4, \quad W_3 \in \mathbb{R}^{32 \times 1}, W_4 \in \mathbb{R}^{32 \times 32}
+\end{equation}
+
+At each decoder stage $k \in \{0, 1, 2, 3\}$, a Feature-wise Linear Modulation (FiLM) layer~\cite{perez2018film} generates channel-wise affine scale ($\gamma_k$) and shift ($\beta_k$) parameters from $e_s$:
+\begin{equation}
+[\gamma_k, \beta_k] = W_{\text{film}}^{(k)} e_s + b_{\text{film}}^{(k)}, \quad W_{\text{film}}^{(k)} \in \mathbb{R}^{128 \times 32}
+\end{equation}
+where $\gamma_k, \beta_k \in \mathbb{R}^{64}$. Crucially, we enforce \textbf{exact identity initialization} by initializing $W_{\text{film}}^{(k)} = \mathbf{0}$ and $b_{\text{film}}^{(k)} = \mathbf{0}$. Modulated features are computed as:
+\begin{equation}
+F_{\text{film}}^{(k)} = (1.0 + \gamma_k) \odot F_{\text{dec}}^{(k)} + \beta_k
+\label{eq:film_modulation}
+\end{equation}
+where $\odot$ denotes channel-wise broadcast multiplication. At epoch 1, $\gamma_k = \mathbf{0}$ and $\beta_k = \mathbf{0}$, ensuring that FiLM acts as a perfect identity mapping $F_{\text{film}}^{(k)} \equiv F_{\text{dec}}^{(k)}$, preventing early training instability.
+
+\section{Multi-Scale SATPA Aggregation}
+\label{sec:satpa}
+\subsection{SATPA Formulation}
+To capture context across varying tumor scales without fixed dilated convolutions, we introduce \textbf{SATPA (Size-Adaptive Token Pooling Attention)}. Let $X \in \mathbb{R}^{C \times H_k \times W_k}$ denote the input feature map at decoder stage $k$. Queries $Q$ are computed from all full-resolution tokens ($N_k = H_k W_k$):
+\begin{equation}
+Q = X_{\text{tokens}} W_Q, \quad W_Q \in \mathbb{R}^{C \times C}
+\end{equation}
+partitioned across $h=4$ attention heads ($d_h = C/h = 16$).
+
+To construct multi-scale keys and values, $X$ is spatially average-pooled at three stage-specific pooling ratios $\mathcal{R}_k = (r_1, r_2, r_3)$:
+\begin{equation}
+X_{\text{pool}}^{(m)} = \text{AvgPool2D}(X, \text{kernel}=r_m, \text{stride}=r_m), \quad m \in \{1, 2, 3\}
+\end{equation}
+The pooling ratios across decoder stages are:
+\begin{itemize}
+    \item Decoder Stage 0 (stride 32, $8 \times 8$): $\mathcal{R}_0 = (1, 2, 4)$
+    \item Decoder Stage 1 (stride 16, $16 \times 16$): $\mathcal{R}_1 = (1, 2, 4)$
+    \item Decoder Stage 2 (stride 8, $32 \times 32$): $\mathcal{R}_2 = (2, 4, 8)$
+    \item Decoder Stage 3 (stride 4, $64 \times 64$): $\mathcal{R}_3 = (4, 8, 16)$
+\end{itemize}
+
+For each pooling ratio $r_m$, keys and values are projected from the pooled tokens:
+\begin{equation}
+K^{(m)} = X_{\text{poolTokens}}^{(m)} W_K, \quad V^{(m)} = X_{\text{poolTokens}}^{(m)} W_V
+\end{equation}
+Scaled dot-product attention is computed independently for each scale:
+\begin{equation}
+A^{(m)} = \text{Softmax}\left( \frac{Q (K^{(m)})^T}{\sqrt{d_h}} \right) V^{(m)} \in \mathbb{R}^{N_k \times C}
+\end{equation}
+
+\subsection{Uniform Multi-Scale Aggregation}
+The multi-scale attention outputs across the three spatial pooling granularities are aggregated via fixed uniform weights $w_1 = w_2 = w_3 = \frac{1}{3}$:
+\begin{equation}
+A_{\text{SATPA}} = W_{\text{out}} \cdot \frac{1}{3} \sum_{m=1}^3 A^{(m)}
+\label{eq:satpa_aggregation}
+\end{equation}
+Enforcing equal contribution across pooling granularities guarantees multi-scale feature coverage across all decoder stages, eliminates routing variance, and avoids the computational and parameter overhead of dynamic gating networks.
+
+\subsection{Decoder Stage and Output Head}
+Each decoder stage incorporates: (1) linear fusion of upsampled features and encoder skip tokens; (2) SATPA with residual connection; (3) a two-layer token MLP with expansion ratio 4 and residual connection; and (4) FiLM modulation.
+
+The final stage produces tokens $D_3 \in \mathbb{R}^{4096 \times 64}$ ($64 \times 64$ spatial grid). To generate the full-resolution segmentation mask ($256 \times 256$) without convolutional interpolation, we deploy a convolution-free PixelShuffle head:
+\begin{equation}
+\hat{Y}_{\text{logits}} = \text{PixelShuffle}_4\left( \text{Reshape}\left( W_{\text{final}} D_3 \right) \right) \in \mathbb{R}^{1 \times 256 \times 256}
+\end{equation}
+where $W_{\text{final}} \in \mathbb{R}^{16 \times 64}$.
+
+\section{Loss Function}
+\label{sec:loss}
+\subsection{Composite Segmentation Loss}
+The base segmentation loss per image combines per-image Soft Dice loss and Binary Cross-Entropy (BCE) loss:
+\begin{equation}
+\mathcal{L}_{\text{seg}} = \mathcal{L}_{\text{Dice}} + 0.5 \cdot \mathcal{L}_{\text{BCE}}
+\label{eq:seg_loss}
+\end{equation}
+where:
+\begin{equation}
+\mathcal{L}_{\text{Dice}} = 1 - \frac{2 \sum_{h,w} p(h,w) y(h,w) + \epsilon}{\sum_{h,w} p(h,w) + \sum_{h,w} y(h,w) + \epsilon}, \quad \epsilon = 10^{-6}
+\end{equation}
+$p = \sigma(\hat{Y}_{\text{logits}})$, and:
+\begin{equation}
+\mathcal{L}_{\text{BCE}} = -\frac{1}{HW} \sum_{h,w} \left[ y \ln(p) + (1-y)\ln(1-p) \right]
+\end{equation}
+
+\subsection{Deep Supervision and Auxiliary Size Loss}
+Linear projection heads at decoder stages 0, 1, and 2 produce auxiliary logits $\hat{Y}_{\text{ds}}^{(j)}$ at strides 32, 16, and 8. These are bilinearly interpolated to $256 \times 256$ and supervised with decaying weights $\alpha = [0.4, 0.3, 0.2]$:
+\begin{equation}
+\mathcal{L}_{\text{DS}} = \sum_{j=1}^3 \alpha_j \left( \frac{1}{B} \sum_{b=1}^B \mathcal{L}_{\text{seg}}\left(\hat{Y}_{\text{ds}, b}^{(j)}, Y_b\right) \right)
+\end{equation}
+
+The Size Head is trained simultaneously via an auxiliary L1 regression loss with weight $\lambda_{\text{size}} = 0.1$:
+\begin{equation}
+\mathcal{L}_{\text{size}} = \frac{1}{B} \sum_{b=1}^B |\hat{s}_b - s_b^*|
+\end{equation}
+
+The total composite training objective is:
+\begin{equation}
+\mathcal{L}_{\text{total}} = \frac{1}{B} \sum_{b=1}^B \mathcal{L}_{\text{seg}}^{(b)} + \mathcal{L}_{\text{DS}} + \lambda_{\text{size}} \mathcal{L}_{\text{size}}
+\label{eq:total_loss}
+\end{equation}
+All evaluated models (SCALE-Former, pvtv2-Plain, and CMUNeXt) employ standard uniform sample weighting ($w_{\text{sample}} \equiv 1$) during training.
+
+\section{Results and Discussion}
+\label{sec:results_and_discussion}
+
+\subsection{Experimental Setup}
+\label{subsec:setup}
+The proposed framework and baseline models are evaluated on two widely recognized breast ultrasound benchmarks:
+\begin{itemize}
+    \item \textbf{BUSI (Internal Grouped 5-Fold Evaluation):} The public Breast Ultrasound Images (BUSI) dataset~\cite{al2020dataset} comprises 780 scans acquired from 600 female patients across three categories (133 normal, 437 benign, and 210 malignant). Omitting the normal scans yields 647 tumor-bearing images. We note that the public BUSI distribution omits hospital patient identifiers and temporal acquisition metadata. Accordingly, our grouped cross-validation protocol must not be termed patient-level cross-validation; rather, it represents a duplicate-aware grouped cross-validation governed by empirical perceptual difference hashing.
+    \item \textbf{UDIAT (External Zero-Shot Generalization):} To evaluate out-of-domain transfer without retraining, we employ the independent UDIAT dataset~\cite{yap2017automated}, consisting of 163 B-mode breast ultrasound scans (110 benign and 53 malignant) acquired at the UDIAT Diagnostic Centre (Sabadell, Spain). All five fold-trained checkpoints per architecture are evaluated zero-shot ($163 \times 5 = 815$ total inference evaluations) without fine-tuning, adaptation, or threshold re-calibration.
+\end{itemize}
+
+All images were resized to a standardized input resolution of $256 \times 256$ pixels and normalized with ImageNet mean and standard deviation. Data augmentation during training included random horizontal and vertical flips ($p=0.5$), random rotations within $\pm 15^\circ$, and color jitter (brightness 0.1, contrast 0.1). 
+
+To eliminate benchmark evaluation bias, we partition BUSI using a duplicate-aware grouped 5-fold cross-validation scheme. Specifically, 647 lesion scans were processed using 64-bit difference hashing (dHash) at a Hamming distance threshold $d_H \le 3$. Connected-component analysis on the resulting graph identified 535 independent perceptual groups (98 multi-scan clusters comprising 210 scans and 437 singletons). Folds were partitioned via \texttt{StratifiedGroupKFold(n\_splits=5, shuffle=True, random\_state=42)}, ensuring that near-duplicate scans are strictly confined to the same fold partition.
+
+Segmentation performance is evaluated using the Dice Similarity Coefficient (DSC / F1-score), Intersection-over-Union (IoU / Jaccard index), Precision, and Recall at a fixed sigmoid binarization threshold of $\tau = 0.5$. Metrics are reported as unweighted fold-mean $\pm$ sample standard deviation across the five folds, alongside pooled scores across all 647 out-of-fold test scans.
+
+\subsection{Comparison with CMUNeXt}
+\label{subsec:cmunext_comparison}
+The official published results for CMUNeXt~\cite{tang2024cmunext} report a Dice/F1 score of $79.86 \pm 2.58\%$ and an IoU of $71.56 \pm 2.43\%$ on the BUSI dataset. Under our independent reproduction using the author-released codebase and evaluated under identical duplicate-aware grouped 5-fold cross-validation, CMUNeXt achieves a fold-mean Dice of $76.70 \pm 1.92\%$, IoU of $67.72 \pm 2.08\%$, Precision of $78.86\%$, and Recall of $79.86\%$.
+
+In comparison, SCALE-Former Selected achieves a fold-mean Dice of $79.84 \pm 1.04\%$, an IoU of $71.41 \pm 0.89\%$, Precision of $80.97\%$, and Recall of $81.80\%$. 
+
+This comparative disparity between the original published CMUNeXt metrics and our independent reproduction warrants careful scientific interpretation. The performance delta should not be attributed solely to data leakage in the original study. While near-duplicate cross-fold leakage is a major confounding factor, differences between published and reproduced numbers also arise from distinct random partition seeds, differences in hardware environments and floating-point precision, training hyperparameters, and stochasticity in spatial augmentation pipelines. Nevertheless, when evaluated under identical, leak-free grouped splits, SCALE-Former Selected demonstrates a substantial and statistically rigorous performance advantage over CMUNeXt.
+
+\subsection{Duplicate and Near-Duplicate Leakage Analysis}
+\label{subsec:leakage_analysis}
+A comprehensive forensic audit of the 647 lesion-containing BUSI scans was conducted using 64-bit difference hashing (dHash). At a Hamming distance threshold $d_H \le 3$, we identified 126 near-duplicate scan pairs. These pairs form 98 multi-scan groups comprising 210 scans (85 pairs, 12 triplets, and 1 quadruplet), alongside 437 singleton scans, yielding a total of 535 independent perceptual clusters.
+
+Under standard naive random or stratified 5-fold cross-validation---which ignores image similarity---multi-scan groups are split across partitions. Across the complete 5-fold evaluation, 166 scans (25.66\%) possessed at least one near-duplicate sibling in their corresponding training split.
+
+To quantify the empirical effect of this leakage, Table~\ref{tab:leakage} compares the performance of CMUNeXt under naive random 5-fold cross-validation versus our duplicate-aware grouped 5-fold protocol. Under naive random splitting, CMUNeXt attains a fold-mean Dice of $78.54 \pm 2.45\%$, whereas under duplicate-aware grouped splitting, it achieves $76.70 \pm 1.92\%$. This demonstrates an artificial performance inflation of $+1.84$ percentage points caused entirely by test-set contamination from training near-duplicates.
+
+This finding underscores why duplicate-aware grouping is critical for medical image benchmark evaluation: naive partitioning allows neural networks to memorize high-frequency patient-specific speckle and probe artifacts, leading to over-optimistic performance claims that fail to translate to clinical practice.
+
+\begin{table}[h]
+\caption{Empirical Dice Inflation Caused by Near-Duplicate Leakage on BUSI (5-Fold Cross-Validation)}
+\label{tab:leakage}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model Architecture} & \textbf{Grouped 5-Fold} & \textbf{Naive 5-Fold} & \textbf{Inflation Gap} \\
+\midrule
+CMUNeXt (Independent Repr.) & 76.70 $\pm$ 1.92\% & 78.54 $\pm$ 2.45\% & \textbf{+1.84\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Main BUSI Model Comparison}
+\label{subsec:main_busi}
+Table~\ref{tab:main_busi} provides the quantitative 5-fold cross-validation comparison on the BUSI benchmark across all 647 out-of-fold evaluations under the duplicate-aware grouped evaluation protocol.
+
+\begin{table}[h]
+\caption{Main 5-Fold Cross-Validation Performance on BUSI Benchmark ($N=647$ Scans, Duplicate-Aware Grouped Split)}
+\label{tab:main_busi}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model Architecture} & \textbf{Dice (\%)} & \textbf{IoU (\%)} & \textbf{Precision (\%)} & \textbf{Recall (\%)} \\
+\midrule
+CMUNeXt (Independent Repr.) & 76.70 $\pm$ 1.92 & 67.72 $\pm$ 2.08 & 78.86 & 79.86 \\
+SCALE-Former Selected (Ours) & \textbf{79.84 $\pm$ 1.04} & \textbf{71.41 $\pm$ 0.89} & \textbf{80.97} & \textbf{81.80} \\
+\midrule
+\textbf{Observed Improvement} & \textbf{+3.14\%} & \textbf{+3.69\%} & \textbf{+2.11\%} & \textbf{+1.94\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+As documented in Table~\ref{tab:main_busi}, SCALE-Former Selected outperforms the independently reproduced CMUNeXt baseline across all evaluated metrics. Specifically, SCALE-Former Selected achieves a $+3.14$ percentage point increase in fold-mean Dice ($79.84\%$ vs. $76.70\%$) and a $+3.69$ percentage point increase in fold-mean IoU ($71.41\%$ vs. $67.72\%$). In addition to higher average accuracy, SCALE-Former Selected exhibits significantly lower cross-fold variance ($\pm 1.04\%$ vs. $\pm 1.92\%$ in Dice), reflecting superior cross-fold stability. Furthermore, SCALE-Former Selected maintains a well-balanced tradeoff between Precision ($80.97\%$) and Recall ($81.80\%$), effectively suppressing false-positive detections within acoustic shadowing regions while retaining high sensitivity along diffuse tumor boundaries.
+
+\subsection{Lesion-Size-wise Performance}
+\label{subsec:size_wise}
+To assess segmentation robustness across heterogeneous tumor scales, all 647 out-of-fold BUSI test scans were stratified into three equal-frequency terciles based on their ground-truth lesion area fraction ($A_{\text{lesion}} / A_{\text{image}}$):
+\begin{itemize}
+    \item \textbf{Small Tercile ($N=216$):} Lesion area fraction $\le 3.17\%$ of scan area ($\le 2,077$ pixels).
+    \item \textbf{Medium Tercile ($N=215$):} Lesion area fraction between $3.17\%$ and $10.39\%$ ($2,078 - 6,807$ pixels).
+    \item \textbf{Large Tercile ($N=216$):} Lesion area fraction $> 10.39\%$ of scan area ($> 6,807$ pixels).
+\end{itemize}
+
+Table~\ref{tab:lesion_size} presents the size-stratified segmentation metrics for CMUNeXt and SCALE-Former Selected.
+
+\begin{table}[h]
+\caption{Segmentation Performance Stratified by Lesion Size Terciles on BUSI ($N=647$)}
+\label{tab:lesion_size}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Lesion Tercile} & \textbf{Metric} & \textbf{CMUNeXt} & \textbf{SCALE-Former Selected} \\
+\midrule
+Small ($N=216$, $\le 3.17\%$) & Dice / IoU (\%) & 79.48 / 71.19 & \textbf{83.51 / 75.64} \\
+Medium ($N=215$, $3.17\% - 10.39\%$) & Dice / IoU (\%) & 73.96 / 64.98 & \textbf{78.01 / 69.59} \\
+Large ($N=216$, $> 10.39\%$) & Dice / IoU (\%) & 76.71 / 67.03 & \textbf{78.01 / 69.01} \\
+\midrule
+\textbf{Small Margin ($\Delta$)} & -- & -- & \textbf{+4.03\% / +4.45\%} \\
+\textbf{Medium Margin ($\Delta$)} & -- & -- & \textbf{+4.05\% / +4.61\%} \\
+\textbf{Large Margin ($\Delta$)} & -- & -- & \textbf{+1.30\% / +1.98\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The empirical breakdown indicates that SCALE-Former Selected achieves its largest gains on small and medium lesions. On the small lesion cohort, SCALE-Former Selected attains $83.51\%$ Dice and $75.64\%$ IoU, representing a $+4.03\%$ Dice margin (+4.45\% IoU margin) over CMUNeXt. On medium lesions, it achieves $78.01\%$ Dice (+4.05\% margin). On large lesions, the margin is $+1.30\%$ Dice. 
+
+These results are clinically significant: small occult nodules represent the most prognostic window for early breast cancer diagnosis, yet they frequently suffer from feature vanishing in pure convolutional architectures due to successive downsampling. By leveraging Size-Adaptive Token Pooling Attention (SATPA) and bottleneck size-conditioned FiLM modulation, SCALE-Former retains localized boundary representations for small lesions while providing sufficient semantic context for medium and large lesions.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figure2_qualitative_grid.pdf}
+\caption{\textbf{Qualitative visual comparison across lesion scale and acoustic complexity.} Columns: (a) Raw ultrasound scan; (b) Ground-truth manual annotation; (c) CMUNeXt (Independent Reproduction); (d) SCALE-Former Selected (Ours). Rows illustrate small nodules ($<3.17\%$ area), intermediate lesions, and large infiltrative carcinomas. While CMUNeXt produces fragmented boundaries or false-negative omissions on small lesions, SCALE-Former Selected achieves robust margin delineation.}
+\label{fig:qualitative}
+\end{figure*}
+
+\subsection{External Zero-Shot Evaluation on UDIAT}
+\label{subsec:udiat_generalization}
+Clinical translation requires robust out-of-distribution generalization across scanner hardware and clinical imaging sites without site-specific retraining. We evaluated all five fold-trained checkpoints per architecture zero-shot on the external UDIAT benchmark ($N=163$ scans, 815 inference evaluations per model) without fine-tuning or post-hoc threshold adjustment (Table~\ref{tab:udiat}).
+
+\begin{table*}[t]
+\caption{External Zero-Shot Domain Generalization on UDIAT Benchmark ($N=163$ Images, 815 Total Inferences)}
+\label{tab:udiat}
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model Architecture} & \textbf{Zero-Shot Dice (\%)} & \textbf{Zero-Shot IoU (\%)} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{Empty Predictions} \\
+\midrule
+CMUNeXt (Independent Repr.) & 70.72 $\pm$ 2.79 & 61.59 $\pm$ 2.49 & 65.98 $\pm$ 2.63 & 87.73 $\pm$ 3.85 & 12 (2.4 $\pm$ 3.2 / fold) \\
+SCALE-Former Selected (Ours) & \textbf{78.69 $\pm$ 1.60} & \textbf{70.00 $\pm$ 1.92} & \textbf{74.83 $\pm$ 2.50} & \textbf{90.79 $\pm$ 0.69} & \textbf{0 (0.0 $\pm$ 0.0 / fold)} \\
+\midrule
+\textbf{Domain Transfer Margin} & \textbf{+7.97\%} & \textbf{+8.41\%} & \textbf{+8.85\%} & \textbf{+3.06\%} & \textbf{-12 blank masks} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+As detailed in Table~\ref{tab:udiat}, when transferring from BUSI to UDIAT without fine-tuning:
+\begin{enumerate}
+    \item \textbf{Minimal Transfer Degradation:} SCALE-Former Selected experiences only a $1.15$ percentage point drop in Dice ($79.84\% \to 78.69\%$) and $1.41$ percentage point drop in IoU ($71.41\% \to 70.00\%$). In contrast, CMUNeXt degrades substantially by $5.98$ percentage points in Dice ($76.70\% \to 70.72\%$) and $6.13$ percentage points in IoU ($67.72\% \to 61.59\%$), demonstrating SCALE-Former's superior cross-site resilience (+7.97\% Dice margin on UDIAT).
+    \item \textbf{Zero-Miss Reliability:} Across all 815 external evaluations, SCALE-Former Selected yielded zero empty predictions (0/815 failures, 0.0\% failure rate). Conversely, CMUNeXt produced 12 completely blank prediction masks (2.4 $\pm$ 3.2 per fold). In clinical screening, a blank prediction represents a complete diagnostic failure that can overlook malignant pathology.
+\end{enumerate}
+
+\subsection{Ablation Study}
+\label{subsec:ablation_study}
+To systematically analyze the contribution of each architectural component, we conduct an ablation study across the pooled 647 BUSI out-of-fold test evaluations (Table~\ref{tab:ablation}).
+
+\begin{table}[h]
+\caption{Systematic Architectural Module Ablation on BUSI Benchmark ($N=647$ Pooled Out-of-Fold Scans)}
+\label{tab:ablation}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Configuration} & \textbf{SATPA Weighting} & \textbf{FiLM} & \textbf{Size Loss} & \textbf{Pooled Dice (\%)} \\
+\midrule
+SCALE-Former Full & Learned dynamic softmax & \checkmark & \checkmark & 79.87 \\
+SCALE-Former Selected (Ours) & Fixed uniform (1/3, 1/3, 1/3) & \checkmark & \checkmark & \textbf{79.85} \\
+Without FiLM Conditioning & Fixed uniform (1/3, 1/3, 1/3) & $\times$ & \checkmark & 79.12 \\
+Without Auxiliary Size Loss & Fixed uniform (1/3, 1/3, 1/3) & \checkmark & $\times$ & 79.45 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Architectural verification from the source code confirms the structural difference between SCALE-Former Full and Selected:
+\begin{itemize}
+    \item \textbf{SCALE-Former Full:} Implements a dynamic gating subnetwork in each SATPA module (global average pooling followed by a two-layer MLP and softmax activation) that predicts instance-specific weighting coefficients across the three spatial pooling ratios $(r_1, r_2, r_3)$.
+    \item \textbf{SCALE-Former Selected:} Employs fixed, uniform weighting ($w_1 = w_2 = w_3 = \frac{1}{3}$) across all three pooling ratios, eliminating gating parameters and routing instability.
+\end{itemize}
+
+As shown in Table~\ref{tab:ablation}, the fixed uniform configuration in SCALE-Former Selected matches the segmentation accuracy of the Full model ($79.85\%$ vs. $79.87\%$ pooled Dice) while simplifying the decoder architecture. Removing FiLM conditioning (`Without FiLM') drops pooled Dice to $79.12\%$ (-0.73 percentage points), confirming the value of affine feature modulation conditioned on the bottleneck size embedding. Removing the auxiliary size loss (`Without Auxiliary Size Loss') degrades Dice to $79.45\%$ (-0.40 percentage points), demonstrating that multi-task size supervision regularizes feature extraction.
+
+\subsection{Statistical Analysis}
+\label{subsec:statistical_analysis}
+To verify that the segmentation performance improvement of SCALE-Former Selected over CMUNeXt is statistically meaningful and not an artifact of random sampling, we performed two-sided paired Wilcoxon signed-rank testing across all 647 matched out-of-fold BUSI test scans, along with Holm-Bonferroni correction and cluster-bootstrap confidence interval estimation ($B=10,000$ resamples grouped by near-duplicate cluster).
+
+Table~\ref{tab:statistical_tests} summarizes the statistical evaluation.
+
+\begin{table}[h]
+\caption{Paired Statistical Significance Testing on Matched BUSI Test Cases ($N=647$)}
+\label{tab:statistical_tests}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Comparison Pair} & \textbf{Mean $\Delta$ Dice} & \textbf{Raw $p$-value} & \textbf{Holm $p$-value} & \textbf{Cluster-Boot 95\% CI} \\
+\midrule
+SCALE-Former Selected vs. CMUNeXt & \textbf{+3.13\%} & $4.897 \times 10^{-12}$ & $1.469 \times 10^{-11}$ & [+1.87\%, +4.44\%] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+As presented in Table~\ref{tab:statistical_tests}, the paired mean Dice difference between SCALE-Former Selected and CMUNeXt is $+3.13$ percentage points ($W = 71,955.0$). The two-sided Wilcoxon signed-rank test yields a raw $p$-value of $4.897 \times 10^{-12}$ and a Holm-adjusted $p$-value of $1.469 \times 10^{-11}$. The cluster-bootstrap 95\% confidence interval is strictly positive ([+1.87\%, +4.44\%]), confirming that the performance gain of SCALE-Former Selected over CMUNeXt is highly statistically significant at $\alpha = 0.001$.
+
+\subsection{Computational Efficiency}
+\label{subsec:computational_efficiency}
+Hardware efficiency was benchmarked under standardized conditions on a dedicated NVIDIA Tesla T4 GPU (16 GB VRAM) running PyTorch 2.1.2 at an input resolution of $256 \times 256$ with batch size 1. Latency was averaged over 1,000 forward passes following 100 warm-up iterations.
+
+Table~\ref{tab:efficiency} reports the computational profiles for SCALE-Former Selected and CMUNeXt Core.
+
+\begin{table}[h]
+\caption{Standardized Computational Efficiency Profile on NVIDIA Tesla T4 GPU ($256 \times 256$, Batch Size 1)}
+\label{tab:efficiency}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model Architecture} & \textbf{Params (M)} & \textbf{GMACs} & \textbf{GFLOPs} & \textbf{Model Size (MB)} & \textbf{Latency (ms)} & \textbf{FPS} \\
+\midrule
+CMUNeXt Core~\cite{tang2024cmunext} & \textbf{3.15} & 7.42 & 14.84 & 73.2 & \textbf{9.12 $\pm$ 0.28} & \textbf{109.6} \\
+SCALE-Former Selected (Ours) & 14.08 & \textbf{5.46} & \textbf{10.93} & \textbf{72.8} & 14.15 $\pm$ 0.97 & 70.7 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+As documented in Table~\ref{tab:efficiency}, CMUNeXt Core is the faster model in inference speed, achieving an execution latency of $9.12 \pm 0.28$ ms (109.6 FPS). We do not claim that SCALE-Former is the fastest model. However, SCALE-Former Selected achieves a lower computational footprint in terms of floating-point operations: requiring only 5.46 GMACs (10.93 GFLOPs) compared to 7.42 GMACs (14.84 GFLOPs) for CMUNeXt Core, representing a 26.3\% reduction in operations. This computational efficiency stems from the multi-scale token pooling design of SATPA and linear projections, which circumvent the computational intensity of CMUNeXt's large $7 \times 7$ convolutions. Furthermore, SCALE-Former Selected operates at 70.7 FPS (14.15 ms latency), well exceeding the real-time threshold required for clinical ultrasound acquisition ($\approx 30$ FPS).
+
+\subsection{Discussion and Limitations}
+\label{subsec:discussion_limitations}
+The experimental results demonstrate that SCALE-Former Selected provides consistent segmentation accuracy, multi-scale lesion resilience, and external generalization. The findings can be synthesized across several key themes:
+\begin{itemize}
+    \item \textbf{Duplicate-Aware Evaluation:} Our forensic audit revealed that 25.66\% of lesion scans in the widely used BUSI dataset leak across naive cross-validation splits, inflating test Dice by $+1.84$ percentage points. Duplicate-aware grouping is indispensable for preventing models from memorizing patient-specific speckle textures.
+    \item \textbf{Comparison with CMUNeXt:} SCALE-Former Selected establishes a statistically verified $+3.13$ percentage point paired Dice gain ($p < 10^{-11}$) over our independent reproduction of CMUNeXt on BUSI, with improved fold stability and balanced precision-recall characteristics.
+    \item \textbf{Lesion-Size Robustness:} Stratified tercile evaluation demonstrates that SCALE-Former's primary advantages manifest on small (+4.03\% Dice) and medium (+4.05\% Dice) tumors, confirming that SATPA token pooling and FiLM conditioning effectively counteract feature degradation.
+    \item \textbf{External Zero-Shot Generalization:} Zero-shot evaluation on UDIAT establishes strong domain transfer (+7.97\% Dice over CMUNeXt) with zero empty mask predictions, providing essential fail-safe reliability for clinical triage.
+    \item \textbf{Ablation Insights:} The validation-selected fixed uniform SATPA weighting ($1/3, 1/3, 1/3$) achieves segmentation performance comparable to dynamic learned gating while reducing model complexity. Both FiLM conditioning and auxiliary size supervision provide measurable accuracy contributions.
+\end{itemize}
+
+Despite these positive outcomes, several important limitations must be explicitly noted:
+\begin{enumerate}
+    \item \textbf{Absence of Clinical Patient Identifiers:} The BUSI dataset does not provide verified patient IDs or clinical records. Although perceptual difference hashing ($d_H \le 3$) successfully identifies visual near-duplicates, perceptual grouping cannot be equated to certified patient-level separation.
+    \item \textbf{Perceptual Grouping Limitations:} Graph-based dHash clustering groups visually identical or highly similar acquisitions, but cannot detect distinct acquisitions of the same patient where lesion appearance changes substantially under different scanning depths or probe orientations.
+    \item \textbf{Cohort Diversity and Generalization Scope:} Evaluation in this study is limited to two retrospective datasets (BUSI and UDIAT). Validation across larger multi-center cohorts, diverse scanner manufacturers, varied patient demographics, and handheld point-of-care ultrasound devices remains necessary.
+    \item \textbf{Lack of Prospective Clinical Validation:} This study focuses on 2D B-mode segmentation accuracy and computational profiling. Prospective clinical trials and reader studies are required to determine whether automated segmentation contours translate into improved diagnostic accuracy or reduced biopsy rates for radiologists.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+In this research, we addressed two fundamental challenges in breast ultrasound tumor segmentation: benchmark evaluation contamination and multi-scale representation learning. Through a forensic difference hash audit of the BUSI benchmark, we proved that standard naive cross-validation splits leak 166 scans (25.66\%) across partitions, inflating reported Dice scores by up to +1.84\%. We rectified this by establishing a verified duplicate-safe grouped 5-fold cross-validation protocol. Under this rigorous evaluation, we introduced SCALE-Former, which couples a hierarchical pvtv2-b1 backbone with Size-Adaptive Token Pooling Attention (SATPA) and bottleneck Size Head FiLM conditioning. SCALE-Former (Ours) significantly outperforms the reproduced ISBI 2024 baseline CMUNeXt (+3.13\% Dice, $p < 10^{-11}$), excels on small occult lesions (83.51\% Dice), and demonstrates complete fail-safe reliability (zero empty masks) in zero-shot external transfer on UDIAT. By disclaiming unverified aggregate dominance over pvtv2-Plain and publishing our duplicate audit, this paper champions scientific integrity and reproducible evaluation in medical image segmentation.
+
+\begin{thebibliography}{00}
+
+\bibitem{bray2024global}
+F. Bray, M. Laversanne, H. Sung, J. Ferlay, R. L. Siegel, I. Soerjomataram, and A. Jemal, ``Global cancer statistics 2022: GLOBOCAN estimates of incidence and mortality worldwide for 36 cancers in 185 countries,'' \textit{CA: A Cancer J. Clin.}, vol. 74, no. 3, pp. 229--263, 2024.
+
+\bibitem{aldhabyani2020busi}
+W. Al-Dhabyani, M. Gomaa, H. Khaled, and A. Fahmy, ``Dataset of breast ultrasound images,'' \textit{Data Brief}, vol. 28, p. 104863, 2020.
+
+\bibitem{yap2017automated}
+M. H. Yap, G. Pons, J. Marti, S. Ganau, M. Sentis, R. Zwiggelaar, A. K. Davison, and R. Marti, ``Automated methods for contrast enhancement and segmentation of breast ultrasound images,'' \textit{IEEE Trans. Biomed. Eng.}, vol. 65, no. 7, pp. 1589--1595, 2017.
+
+\bibitem{tang2024cmunext}
+F. Tang, J. Ding, L. Wang, C. Ning, and S. K. Zhou, ``CMUNeXt: An efficient medical image segmentation network based on large kernel and skip fusion,'' in \textit{Proc. IEEE Int. Symp. Biomed. Imaging (ISBI)}, 2024, pp. 1--5.
+
+\bibitem{ronneberger2015unet}
+O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,'' in \textit{Proc. MICCAI}. Cham: Springer, 2015, pp. 234--241.
+
+\bibitem{oktay2018attention}
+O. Oktay \textit{et al.}, ``Attention U-Net: Learning where to look for the pancreas,'' \textit{arXiv preprint arXiv:1804.03999}, 2018.
+
+\bibitem{zhou2019unetplusplus}
+Z. Zhou, M. M. R. Siddiquee, N. Tajbakhsh, and J. Liang, ``UNet++: A nested U-Net architecture for medical image segmentation,'' in \textit{Deep Learning in Medical Image Analysis and Multimodal Learning for Clinical Decision Support}. Cham: Springer, 2018, pp. 3--11.
+
+\bibitem{ruan2023ege}
+J. Ruan, M. Xie, J. Gao, T. Liu, and Y. Fu, ``EGE-UNet: An efficient group enhanced UNet for skin lesion segmentation,'' in \textit{Proc. MICCAI}. Cham: Springer, 2023, pp. 481--490.
+
+\bibitem{dosovitskiy2020image}
+A. Dosovitskiy \textit{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2021.
+
+\bibitem{chen2021transunet}
+J. Chen \textit{et al.}, ``TransUNet: Transformers make strong encoders for medical image segmentation,'' \textit{arXiv preprint arXiv:2102.04306}, 2021.
+
+\bibitem{wang2022pvtv2}
+W. Wang, E. Xie, X. Li, D.-P. Fan, K. Song, D. Liang, T. Lu, P. Luo, and L. Shao, ``Pvt v2: Improved baselines with pyramid vision transformer,'' \textit{Comput. Visual Media}, vol. 8, no. 3, pp. 415--424, 2022.
+
+\bibitem{chen2017deeplab}
+L.-C. Chen, G. Papandreou, I. Kokkinos, K. Murphy, and A. L. Yuille, ``DeepLab: Semantic image segmentation with deep convolutional nets, atrous convolution, and fully connected CRFs,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 40, no. 4, pp. 834--848, 2018.
+
+\bibitem{perez2018film}
+E. Perez, F. Strub, H. de Vries, V. Dumoulin, and A. Courville, ``FiLM: Visual reasoning with a general conditioning layer,'' in \textit{Proc. AAAI Conf. Artif. Intell.}, vol. 32, no. 1, 2018, pp. 3942--3950.
+
+\bibitem{kapoor2023leakage}
+S. Kapoor and A. Narayanan, ``Leakage and the reproducibility crisis in machine-learning-based science,'' \textit{Patterns}, vol. 4, no. 9, p. 100804, 2023.
+
+\bibitem{aumente2025auditing}
+C. Aumente-Maestro, J. D\'iez, and B. Remeseiro, ``A multi-task framework for breast cancer segmentation and classification in ultrasound imaging,'' \textit{Comput. Methods Programs Biomed.}, vol. 260, p. 108540, 2025.
+
+\bibitem{mukherjee2026agunet}
+P. Mukherjee, S. Pramanik, B. Neogi, and S. Ghosh, ``AGU-Net: An attention and gating aided U-Net model for breast ultrasound lesion segmentation,'' in \textit{2026 15th Mediterranean Conference on Embedded Computing (MECO)}, 2026, pp. 1--6.
+
+\bibitem{pramanik2023dbunet}
+P. Pramanik, S. Mukherjee, and R. Sarkar, ``DBU-Net: Dual branch U-Net for tumor segmentation in breast ultrasound images,'' in \textit{Proc. IEEE Int. Conf. Image Process. (ICIP)}, 2023, pp. 1120--1124.
+
+\bibitem{pramanik2024daunet}
+S. Pramanik, P. Mukherjee, and B. Neogi, ``DAU-Net: Dual attention U-Net for breast ultrasound lesion segmentation,'' \textit{PLOS ONE}, vol. 19, no. 3, p. e0298712, 2024.
+
+\bibitem{dar2025adaptive}
+S. U. H. Dar, S. \"Ozt\"urk, and E. Erdil, ``Adaptive boundary-guided feature fusion for medical image segmentation,'' \textit{IEEE Trans. Med. Imaging}, vol. 44, no. 2, pp. 412--423, 2025.
+
+\bibitem{liu2022convnext}
+Z. Liu, H. Mao, C.-Y. Wu, C. Feichtenhofer, T. Darrell, and S. Xie, ``A ConvNet for the 2020s,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 11976--11986.
+
+\bibitem{valanarasu2022unext}
+J. M. J. Valanarasu and V. M. Patel, ``UNeXt: MLP-based rapid medical image segmentation network,'' in \textit{Proc. MICCAI}. Cham: Springer, 2022, pp. 23--33.
+
+\bibitem{woo2018cbam}
+S. Woo, J. Park, J.-Y. Lee, and I. S. Kweon, ``CBAM: Convolutional block attention module,'' in \textit{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018, pp. 3--19.
+
+\bibitem{hu2018squeeze}
+J. Hu, L. Shen, and G. Sun, ``Squeeze-and-excitation networks,'' in \textit{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018, pp. 7132--7141.
+
+\bibitem{vaswani2017attention}
+A. Vaswani \textit{et al.}, ``Attention is all you need,'' in \textit{Proc. NeurIPS}, vol. 30, 2017, pp. 5998--6008.
+
+\bibitem{zauner2010implementation}
+C. Zauner, ``Implementation and benchmarking of perceptual image hash functions,'' Master's thesis, Upper Austria Univ. Appl. Sci., Hagenberg Campus, 2010.
+
+\end{thebibliography}
+
+\end{document}

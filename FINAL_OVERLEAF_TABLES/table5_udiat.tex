@@ -1,0 +1,28 @@
+% ==============================================================================
+% TABLE V: UDIAT External Zero-Shot Evaluation
+% ==============================================================================
+% Copy-paste directly into your IEEE manuscript.
+% Required packages in LaTeX preamble:
+%   \usepackage{booktabs}
+% ==============================================================================
+
+\begin{table*}[t]
+\caption{External Zero-Shot Domain Generalization on UDIAT Benchmark (163 Images Evaluated Across 5 Fold Checkpoints = 815 Checkpoint-Image Evaluations)}
+\label{tab:udiat_external_results}
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{Dice (\%)} & \textbf{IoU (\%)} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{HD95 (pixels)} \\
+\midrule
+CMUNeXt (Independent Reproduction) & 70.72 $\pm$ 2.79 & 61.59 $\pm$ 2.49 & 65.98 $\pm$ 2.63 & 87.73 $\pm$ 3.85 & NR$^*$ \\
+PVTv2-Plain (Baseline) & \textbf{79.42 $\pm$ 0.93} & \textbf{70.99 $\pm$ 1.01} & \textbf{75.70 $\pm$ 1.63} & 90.70 $\pm$ 1.12 & NR$^*$ \\
+SCALE-Former (Ours) & 78.69 $\pm$ 1.60 & 70.00 $\pm$ 1.92 & 74.83 $\pm$ 2.50 & \textbf{90.79 $\pm$ 0.69} & NR$^*$ \\
+\bottomrule
+\end{tabular}
+\vspace{1ex}
+\parbox{\textwidth}{\footnotesize \textit{Note on Evaluation Protocol, Empty Predictions, and HD95 Status:}
+1) \textbf{Inference Protocol:} 163 distinct clinical ultrasound scans from the UDIAT Diagnostic Centre (Spain) were evaluated zero-shot without fine-tuning across all 5 BUSI fold checkpoints, resulting in 815 checkpoint-image evaluations. These represent 815 checkpoint-image inference evaluations across models, not 815 independent patient images. Values report mean $\pm$ standard deviation across the 5 fold checkpoints.
+2) \textbf{Observed Output Counts:} Total observed empty mask predictions ($pred\_sum = 0$) across all 815 evaluations were 0 for SCALE-Former (Ours), 1 for PVTv2-Plain (Baseline), and 12 for CMUNeXt (Independent Reproduction).
+3) \textbf{HD95 Verification Status ($^*$):} HD95 is marked NR (Not Reported) because forensic inspection of the evaluation code revealed that boundary distances were calculated using \texttt{scipy.spatial.distance.directed\_hausdorff} between coordinate sets followed by percentile evaluation over scalar extrema, with an arbitrary fallback constant of 50.0 px on empty masks, rather than a full contour distance-transform distribution. Unverified distance metrics are withheld to ensure scientific accuracy.}
+\end{table*}
