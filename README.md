@@ -1,7 +1,8 @@
 # SCALE-Former: Size-Conditioned Adaptive Lesion Extraction Transformer
 ## Master Research & Submission Directory
 
-**Deployed Project Page:** https://vyshnavichava.github.io/SCALE-Former/  
+**Live Deployed Link (Vercel):** https://scale-former.vercel.app  
+**GitHub Pages Mirror:** https://vyshnavichava.github.io/SCALE-Former/  
 **GitHub Repository:** https://github.com/vyshnavichava/SCALE-Former  
 **Kaggle Live Notebook:** https://www.kaggle.com/code/vyshnavichava/vyshu-link-with-anti (Status: COMPLETE)  
 **Prepared for:** Professor / Supervisor Review & Conference Submission
