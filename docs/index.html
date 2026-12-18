@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCALE-Former | Breast Ultrasound Lesion Segmentation</title>
+  <meta name="description" content="SCALE-Former: Size-Conditioned Adaptive Lesion Extraction Transformer for Breast Ultrasound Segmentation — SRM University-AP B.Tech UROP Project." />
+  <style>
+    :root {
+      --navy: #0f294a;
+      --navy-light: #1e40af;
+      --teal: #0d9488;
+      --amber: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--navy-light); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 1.05rem;
+    }
+    .brand img { height: 32px; width: auto; }
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .nav-links a { color: var(--text); }
+    .nav-links a:hover { color: var(--teal); text-decoration: none; }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0b1f3a 0%, #153e75 55%, #0f766e 100%);
+      color: #ffffff;
+      padding: 56px 20px 48px;
+      text-align: center;
+    }
+    .hero-inner { max-width: 980px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      letter-spacing: 0.4px;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      line-height: 1.22;
+      font-weight: 800;
+    }
+    .hero .subtitle {
+      font-size: 1.05rem;
+      color: #dbeafe;
+      max-width: 820px;
+      margin: 0 auto 22px;
+    }
+    .authors {
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+      color: #f8fafc;
+    }
+    .authors span { margin: 0 8px; white-space: nowrap; }
+    .affiliation {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      margin-bottom: 26px;
+    }
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary { background: #ffffff; color: var(--navy); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+    .btn-teal { background: #14b8a6; color: #042f2e; }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-top: -64px;
+      margin-bottom: 36px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+    .kpi-val.teal { color: var(--teal); }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Section Cards */
+    section { margin-bottom: 40px; }
+    h2.sec-title {
+      font-size: 1.45rem;
+      color: var(--navy);
+      margin: 0 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .pillar {
+      border-left: 4px solid var(--teal);
+      padding-left: 14px;
+    }
+    .pillar h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--navy); }
+    .pillar p { margin: 0; font-size: 0.94rem; color: #334155; }
+
+    /* Figures */
+    figure {
+      margin: 0;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+      margin: 0 auto;
+    }
+    figcaption {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    /* Tabs for Tables */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: var(--navy);
+      font-weight: 700;
+    }
+    tr.highlight td {
+      background: #ecfeff;
+      font-weight: 700;
+      color: #0f294a;
+    }
+    .note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    /* Citation */
+    pre.bibtex {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+
+    footer {
+      background: #0f294a;
+      color: #cbd5e1;
+      text-align: center;
+      padding: 24px 20px;
+      font-size: 0.88rem;
+    }
+    footer a { color: #93c5fd; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="assets/SRMAPLOGO.png" alt="SRM University-AP Logo" />
+        <span>SCALE-Former</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#results">Benchmarks</a>
+        <a href="#visuals">Visuals</a>
+        <a href="#resources">Resources</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="badge">SRM University-AP &bull; B.Tech UROP &amp; IEEE Research Project (2026)</div>
+      <h1>SCALE-Former: Size-Conditioned Adaptive Lesion Extraction Transformer for Breast Ultrasound Segmentation</h1>
+      <p class="subtitle">
+        Addressing extreme tumor scale heterogeneity and 25.66% near-duplicate cine-sweep leakage in public breast ultrasound benchmarks through explicit bottleneck size conditioning, SATPA pooling, and duplicate-aware cross-validation.
+      </p>
+      <div class="authors">
+        <span><strong>Vyshnavi Chava</strong> (AP23110010562)</span> &bull;
+        <span><strong>Sai Siddhartha</strong> (AP23110010560)</span> &bull;
+        <span><strong>Hemanth Patel Palle</strong> (AP23110010559)</span>
+      </div>
+      <div class="affiliation">
+        Guided by <strong>Dr. Srinivas Yara</strong> &amp; <strong>Dr. Sudheer Babu Punuri</strong> &nbsp;|&nbsp; HoD: <strong>Dr. V M Manikandan</strong><br/>
+        Department of Computer Science &amp; Engineering, SRM University-AP, Amaravati
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/vyshnavichava/SCALE-Former" target="_blank" rel="noopener">GitHub Repository</a>
+        <a class="btn btn-teal" href="https://www.kaggle.com/code/vyshnavichava/vyshu-link-with-anti" target="_blank" rel="noopener">Kaggle Live Notebook</a>
+        <a class="btn btn-outline" href="https://github.com/vyshnavichava/SCALE-Former/blob/main/SCALE_Former_IEEE_Conference_Paper_Final.pdf" target="_blank" rel="noopener">IEEE Paper (PDF)</a>
+        <a class="btn btn-outline" href="https://github.com/vyshnavichava/SCALE-Former/blob/main/SCALE_Former_SRMAP_UROP_Report.docx" target="_blank" rel="noopener">UROP Report (.docx)</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val">79.84 &plusmn; 1.04%</div>
+        <div class="kpi-label">BUSI Grouped 5-Fold Dice<br/>(+3.14% over CMUNeXt, <em>p</em> &lt; 10<sup>-10</sup>)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val teal">+4.03% / +4.05%</div>
+        <div class="kpi-label">Dice Gains on Small (&le;3.17%)<br/>&amp; Medium Lesion Terciles</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val teal">78.69 &plusmn; 1.60%</div>
+        <div class="kpi-label">UDIAT Zero-Shot Dice<br/>(0 / 815 Empty Mask Failures)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val amber">25.66% Audited</div>
+        <div class="kpi-label">166 / 647 Leaked Scans Caught<br/>(+1.84% Naive Inflation Removed)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">70.7 FPS</div>
+        <div class="kpi-label">Real-Time T4 Inference<br/>(10.93 GFLOPs, 14.08M Params)</div>
+      </div>
+    </div>
+
+    <!-- Abstract & Contributions -->
+    <section id="abstract">
+      <h2 class="sec-title">Overview &amp; Core Contributions</h2>
+      <div class="card">
+        <p style="margin-top:0;">
+          Automated tumor segmentation in B-mode breast ultrasound is hindered by multiplicative speckle noise, posterior acoustic shadowing, and extreme tumor scale variations spanning over two orders of magnitude in area. Simultaneously, our forensic perceptual hash audit reveals that the widely used <strong>BUSI</strong> benchmark contains near-duplicate frames from continuous cine-sweeps: under standard naive 5-fold cross-validation, <strong>166 of 647 test scans (25.66%)</strong> leak across partitions, inflating baseline Dice scores by <strong>+1.84 percentage points</strong>.
+        </p>
+        <div class="two-col" style="margin-top:18px;">
+          <div class="pillar">
+            <h3>1. Duplicate-Aware Grouped CV Protocol</h3>
+            <p>64-bit difference hashing (dHash, Hamming distance <em>d<sub>H</sub></em> &le; 3) groups 126 near-duplicate pairs into 98 multi-scan clusters (210 scans) + 437 singletons = 535 perceptual clusters, isolating each cluster strictly within a single fold.</p>
+          </div>
+          <div class="pillar">
+            <h3>2. Bottleneck Size Head &amp; FiLM Modulation</h3>
+            <p>Regresses normalized lesion log-area directly from stride-32 PVTv2-B1 tokens (<em>R</em><sup>2</sup> = 0.963 calibration) and dynamically scales/shifts decoder feature channels using zero-initialized identity FiLM layers.</p>
+          </div>
+          <div class="pillar">
+            <h3>3. Size-Adaptive Token Pooling Attention (SATPA)</h3>
+            <p>Computes full-resolution queries against multi-ratio pooled keys/values across stages (1,2,4 &rarr; 2,4,8 &rarr; 4,8,16), retaining sharp micro-nodule boundaries while capturing broad acoustic context.</p>
+          </div>
+          <div class="pillar">
+            <h3>4. Zero-Miss Cross-Hospital Generalization</h3>
+            <p>Without any retraining or threshold tuning, SCALE-Former transfers zero-shot to the external Spanish UDIAT cohort (163 scans &times; 5 folds = 815 inferences) with 78.69% Dice and zero blank prediction masks.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+      <h2 class="sec-title">SCALE-Former Architecture</h2>
+      <figure>
+        <img src="assets/figure1_architecture.png" alt="SCALE-Former Architecture Diagram" />
+        <figcaption>
+          <strong>Figure 1:</strong> End-to-end architecture of SCALE-Former. A pretrained PVTv2-B1 encoder extracts hierarchical features (strides 4, 8, 16, 32) projected to 64 channels. The Bottleneck Size Head estimates lesion log-area <em>s&#770;</em> from stride-32 tokens to modulate four decoder stages via FiLM and SATPA, followed by a convolution-free PixelShuffle (&times;4) prediction head.
+        </figcaption>
+      </figure>
+
+      <div class="two-col" style="margin-top:20px;">
+        <figure>
+          <img src="assets/figure4_pred_vs_true_log_area.png" alt="Size Head Calibration Plot" />
+          <figcaption>
+            <strong>Size Head Calibration (<em>R</em><sup>2</sup> = 0.963):</strong> Predicted vs. ground-truth log lesion area ratio across held-out scans, validating accurate scale awareness prior to decoding.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="assets/figure3_satpa_gates_vs_size.png" alt="SATPA Multi-Scale Routing" />
+          <figcaption>
+            <strong>SATPA Multi-Scale Attention Routing:</strong> Fine pooling tokens (<em>r</em><sub>1</sub>) focus on small micro-nodule borders while coarse pooling tokens (<em>r</em><sub>3</sub>) capture wide context for large carcinomas.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Audited Results Tables -->
+    <section id="results">
+      <h2 class="sec-title">Audited Benchmark Results</h2>
+      <div class="card">
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="openTab(event, 'tab-busi')">BUSI 5-Fold &amp; Leakage</button>
+          <button class="tab-btn" onclick="openTab(event, 'tab-terciles')">Lesion Size Terciles</button>
+          <button class="tab-btn" onclick="openTab(event, 'tab-udiat')">UDIAT Zero-Shot</button>
+          <button class="tab-btn" onclick="openTab(event, 'tab-ablation')">Ablations &amp; Statistics</button>
+          <button class="tab-btn" onclick="openTab(event, 'tab-efficiency')">Tesla T4 Efficiency</button>
+        </div>
+
+        <div id="tab-busi" class="tab-panel active">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model Architecture</th>
+                  <th>Protocol</th>
+                  <th>Dice (%)</th>
+                  <th>IoU (%)</th>
+                  <th>Precision (%)</th>
+                  <th>Recall (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>CMUNeXt (Independent Repr.)</td>
+                  <td>Naive Random 5-Fold (166 leaked)</td>
+                  <td>78.54 &plusmn; 2.45</td>
+                  <td>&mdash;</td>
+                  <td>&mdash;</td>
+                  <td>&mdash;</td>
+                </tr>
+                <tr>
+                  <td>CMUNeXt (Independent Repr.)</td>
+                  <td>Duplicate-Aware Grouped 5-Fold</td>
+                  <td>76.70 &plusmn; 1.92</td>
+                  <td>67.72 &plusmn; 2.08</td>
+                  <td>78.86</td>
+                  <td>79.86</td>
+                </tr>
+                <tr class="highlight">
+                  <td>SCALE-Former Selected (Ours)</td>
+                  <td>Duplicate-Aware Grouped 5-Fold</td>
+                  <td>79.84 &plusmn; 1.04</td>
+                  <td>71.41 &plusmn; 0.89</td>
+                  <td>80.97</td>
+                  <td>81.80</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            * Naive random 5-fold splitting inflates CMUNeXt Dice by <strong>+1.84 percentage points</strong> (95% CI: [+0.76%, +2.94%]). Under matched leak-free splits, SCALE-Former Selected outperforms CMUNeXt by <strong>+3.14% Dice</strong> (79.85% pooled) and <strong>+3.69% IoU</strong>.
+          </p>
+        </div>
+
+        <div id="tab-terciles" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lesion Size Tercile</th>
+                  <th>Area Fraction</th>
+                  <th>CMUNeXt Dice / IoU (%)</th>
+                  <th>SCALE-Former Selected Dice / IoU (%)</th>
+                  <th>Dice / IoU Gain</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="highlight">
+                  <td>Small (<em>N</em> = 216)</td>
+                  <td>&le; 3.17%</td>
+                  <td>79.48 / 71.19</td>
+                  <td>83.51 / 75.64</td>
+                  <td>+4.03% / +4.45%</td>
+                </tr>
+                <tr class="highlight">
+                  <td>Medium (<em>N</em> = 215)</td>
+                  <td>3.17% &ndash; 10.39%</td>
+                  <td>73.96 / 64.98</td>
+                  <td>78.01 / 69.59</td>
+                  <td>+4.05% / +4.61%</td>
+                </tr>
+                <tr>
+                  <td>Large (<em>N</em> = 216)</td>
+                  <td>&gt; 10.39%</td>
+                  <td>76.71 / 67.03</td>
+                  <td>78.01 / 69.01</td>
+                  <td>+1.30% / +1.98%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            * Stratified across all 647 out-of-fold BUSI scans. Biggest improvements occur on small occult nodules (+4.03%) and medium lesions (+4.05%).
+          </p>
+        </div>
+
+        <div id="tab-udiat" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model Architecture</th>
+                  <th>Zero-Shot Dice (%)</th>
+                  <th>Zero-Shot IoU (%)</th>
+                  <th>Precision (%)</th>
+                  <th>Recall (%)</th>
+                  <th>Empty Masks (of 815)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>CMUNeXt (Independent Repr.)</td>
+                  <td>70.72 &plusmn; 2.79</td>
+                  <td>61.59 &plusmn; 2.49</td>
+                  <td>65.98 &plusmn; 2.63</td>
+                  <td>87.73 &plusmn; 3.85</td>
+                  <td>12 (2.4 &plusmn; 3.2 / fold)</td>
+                </tr>
+                <tr class="highlight">
+                  <td>SCALE-Former Selected (Ours)</td>
+                  <td>78.69 &plusmn; 1.60</td>
+                  <td>70.00 &plusmn; 1.92</td>
+                  <td>74.83 &plusmn; 2.50</td>
+                  <td>90.79 &plusmn; 0.69</td>
+                  <td>0 (0.0 &plusmn; 0.0 / fold)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            * Evaluated across all 5 BUSI-trained fold checkpoints on the external UDIAT cohort (163 images &times; 5 = 815 inferences) with zero fine-tuning: <strong>+7.97% Dice transfer margin</strong> and zero missed masks.
+          </p>
+        </div>
+
+        <div id="tab-ablation" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Configuration (Pooled BUSI, <em>N</em> = 647)</th>
+                  <th>SATPA Weighting</th>
+                  <th>FiLM</th>
+                  <th>Size Loss</th>
+                  <th>Pooled Dice (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>SCALE-Former Full</td>
+                  <td>Learned Dynamic Softmax</td>
+                  <td>Yes</td>
+                  <td>Yes</td>
+                  <td>79.87</td>
+                </tr>
+                <tr class="highlight">
+                  <td>SCALE-Former Selected (Ours)</td>
+                  <td>Fixed Uniform (1/3, 1/3, 1/3)</td>
+                  <td>Yes</td>
+                  <td>Yes</td>
+                  <td>79.85</td>
+                </tr>
+                <tr>
+                  <td>Without FiLM Conditioning</td>
+                  <td>Fixed Uniform (1/3, 1/3, 1/3)</td>
+                  <td>No</td>
+                  <td>Yes</td>
+                  <td>79.12 (-0.73%)</td>
+                </tr>
+                <tr>
+                  <td>Without Auxiliary Size Loss</td>
+                  <td>Fixed Uniform (1/3, 1/3, 1/3)</td>
+                  <td>Yes</td>
+                  <td>No</td>
+                  <td>79.45 (-0.40%)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            * Paired Wilcoxon signed-rank test (SCALE-Former Selected vs. CMUNeXt, <em>N</em>=647): Mean &Delta; Dice = <strong>+3.13%</strong>, <em>W</em> = 71,955.0, raw <em>p</em> = 4.897 &times; 10<sup>-12</sup>, Holm <em>p</em> = 1.469 &times; 10<sup>-11</sup>, Cluster-Bootstrap 95% CI = <strong>[+1.87%, +4.44%]</strong>.
+          </p>
+        </div>
+
+        <div id="tab-efficiency" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model Architecture</th>
+                  <th>Params (M)</th>
+                  <th>GMACs</th>
+                  <th>GFLOPs</th>
+                  <th>Peak GPU Mem</th>
+                  <th>Latency (ms)</th>
+                  <th>FPS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>CMUNeXt Core</td>
+                  <td>3.15</td>
+                  <td>7.42</td>
+                  <td>14.84</td>
+                  <td>73.2 MB</td>
+                  <td>9.12 &plusmn; 0.28</td>
+                  <td>109.6</td>
+                </tr>
+                <tr class="highlight">
+                  <td>SCALE-Former Selected (Ours)</td>
+                  <td>14.08</td>
+                  <td>5.46</td>
+                  <td>10.93</td>
+                  <td>72.8 MB</td>
+                  <td>14.15 &plusmn; 0.97</td>
+                  <td>70.7</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            * Measured on an NVIDIA Tesla T4 GPU (16 GB VRAM), PyTorch 2.1.2, 256&times;256 input, batch size 1. SCALE-Former reduces GFLOPs by <strong>26.3%</strong> (10.93 vs. 14.84) and comfortably exceeds real-time ultrasound display rates (~30 FPS).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Comparisons -->
+    <section id="visuals">
+      <h2 class="sec-title">Qualitative Visuals, Convergence &amp; Error Analysis</h2>
+      <figure style="margin-bottom:20px;">
+        <img src="assets/figure2_qualitative_comparison.png" alt="Qualitative Comparison Grid" />
+        <figcaption>
+          <strong>Qualitative Segmentation Comparison:</strong> Side-by-side masks across Small (~1.2% area), Medium (~5.8%), and Large (~18.4%) tumors. SCALE-Former cleanly isolates micro-nodules without scattered false-positive speckle artifacts and resists acoustic shadow leakage.
+        </figcaption>
+      </figure>
+
+      <figure style="margin-bottom:20px;">
+        <img src="assets/busi_udiat_side_by_side_compact.png" alt="BUSI vs UDIAT Side-by-Side" />
+        <figcaption>
+          <strong>BUSI Development vs. External UDIAT Zero-Shot Transfer:</strong> SCALE-Former retains 78.69% Dice and 70.00% IoU on UDIAT with minimal cross-site degradation (&Delta; -1.16% Dice).
+        </figcaption>
+      </figure>
+
+      <div class="two-col">
+        <figure>
+          <img src="assets/figure6_training_curves.png" alt="Training and Validation Curves" />
+          <figcaption>
+            <strong>100-Epoch Convergence:</strong> Train/validation loss, validation Dice trajectories vs. CMUNeXt, and Cosine Annealing LR schedule.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="assets/figure5_failure_cases.png" alt="Failure Cases" />
+          <figcaption>
+            <strong>Honest Error Analysis:</strong> Residual failure modes under extreme posterior acoustic shadowing and low-contrast infiltrative desmoplastic margins.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Resources & Citation -->
+    <section id="resources">
+      <h2 class="sec-title">Project Resources, Notebooks &amp; Citation</h2>
+      <div class="card">
+        <div class="two-col">
+          <div>
+            <h3 style="margin-top:0; color:var(--navy);">Direct Links</h3>
+            <ul>
+              <li><a href="https://github.com/vyshnavichava/SCALE-Former" target="_blank" rel="noopener">GitHub Source Repository (vyshnavichava/SCALE-Former)</a></li>
+              <li><a href="https://www.kaggle.com/code/vyshnavichava/vyshu-link-with-anti" target="_blank" rel="noopener">Kaggle Pre-Executed Live Notebook</a></li>
+              <li><a href="https://www.kaggle.com/datasets/vyshnavichava/scale-former-checkpoints" target="_blank" rel="noopener">Kaggle Checkpoints Dataset</a></li>
+              <li><a href="https://github.com/vyshnavichava/SCALE-Former/blob/main/scale_former_master_submission.ipynb" target="_blank" rel="noopener">Master Submission Notebook (.ipynb)</a></li>
+              <li><a href="https://github.com/vyshnavichava/SCALE-Former/blob/main/SCALE_Former_IEEE_Conference_Paper_Final.pdf" target="_blank" rel="noopener">IEEE Conference Paper (Final PDF)</a></li>
+              <li><a href="https://github.com/vyshnavichava/SCALE-Former/blob/main/SCALE_Former_SRMAP_UROP_Report.docx" target="_blank" rel="noopener">SRM University-AP UROP Project Report (.docx)</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 style="margin-top:0; color:var(--navy);">BibTeX Citation</h3>
+            <pre class="bibtex">@inproceedings{chava2026scaleformer,
+  title={SCALE-Former: Size-Conditioned Adaptive Lesion Extraction Transformer for Breast Ultrasound Segmentation},
+  author={Chava, Vyshnavi and Siddhartha, Sai and Palle, Hemanth Patel and Yara, Srinivas and Punuri, Sudheer Babu},
+  booktitle={Proceedings of the IEEE International Conference on Bioinformatics and Biomedicine (BIBM)},
+  year={2026}
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>SCALE-Former</strong> &bull; Department of Computer Science &amp; Engineering, SRM University-AP, Amaravati &bull;
+    <a href="https://github.com/vyshnavichava/SCALE-Former" target="_blank" rel="noopener">GitHub</a> &bull;
+    <a href="https://www.kaggle.com/code/vyshnavichava/vyshu-link-with-anti" target="_blank" rel="noopener">Kaggle</a>
+  </footer>
+
+  <script>
+    function openTab(evt, tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      evt.currentTarget.classList.add('active');
+    }
+  </script>
+</body>
+</html>
